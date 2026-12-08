@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconX } from "../icons.jsx";
-import { WEEKDAYS } from "../utils.jsx";
+import { WEEKDAYS, timePeriod } from "../utils.jsx";
 import TimeSelect from "./TimeSelect.jsx";
 import "../auth/auth.css";
 import "./admin.css";
@@ -14,10 +14,11 @@ const FIELDS = [
   { key: "pace_groups", label: "Pace groups", defaultValue: "All levels welcome" },
 ];
 
-export default function RunForm({ onSave, onClose }) {
+// Pass `run` to edit an existing run; omit it to add a new one.
+export default function RunForm({ run, onSave, onClose }) {
   const [form, setForm] = useState(() => ({
-    weekday: "",
-    ...Object.fromEntries(FIELDS.map((f) => [f.key, f.defaultValue ?? ""])),
+    weekday: run?.weekday ?? "",
+    ...Object.fromEntries(FIELDS.map((f) => [f.key, (run ? run[f.key] : f.defaultValue) ?? ""])),
   }));
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +42,7 @@ export default function RunForm({ onSave, onClose }) {
     <div className="admin-modal-backdrop" onClick={onClose}>
       <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
         <div className="admin-modal-header">
-          <h2>Add run</h2>
+          <h2>{run ? "Edit run" : "Add run"}</h2>
           <button type="button" className="admin-modal-close" onClick={onClose} aria-label="Close">
             <IconX />
           </button>
@@ -65,6 +66,11 @@ export default function RunForm({ onSave, onClose }) {
                 <option key={d.full} value={d.full}>{d.full}</option>
               ))}
             </select>
+            {run && form.weekday !== run.weekday && (
+              <p className="status-text">
+                Existing RSVPs and comments stay on their original {run.weekday} dates.
+              </p>
+            )}
           </div>
 
           {FIELDS.map((f) => (
@@ -89,6 +95,11 @@ export default function RunForm({ onSave, onClose }) {
                   onChange={update(f.key)}
                   required={f.required}
                 />
+              )}
+              {f.type === "time" && run && !timePeriod(form[f.key]) && (
+                <p className="status-text">
+                  {form[f.key] ? `Saved as "${form[f.key]}".` : "No start time saved."} Choose a time to set one.
+                </p>
               )}
             </div>
           ))}

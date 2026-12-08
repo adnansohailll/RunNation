@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
-import { IconPlus, IconRoute, IconClock, IconTrash, IconCheckCircle, IconX } from "../icons.jsx";
+import { IconPlus, IconEdit, IconRoute, IconClock, IconTrash, IconCheckCircle, IconX } from "../icons.jsx";
 import { cellValue, formatTime12h } from "../utils.jsx";
 import RunForm from "./RunForm.jsx";
 import "../auth/auth.css";
@@ -18,6 +18,7 @@ export default function ClubDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [editingRun, setEditingRun] = useState(null);
   const [respondingId, setRespondingId] = useState(null);
   const [removingUserId, setRemovingUserId] = useState(null);
   const [activeSection, setActiveSection] = useState("runs");
@@ -91,7 +92,17 @@ export default function ClubDashboard() {
     load();
   };
 
-  const handleDeleteRun = async (run) => {
+  const handleEditRun = async (fields) => {
+    await authFetch(`/api/clubs/${activeClubId}/runs/${editingRun.id}`, token, {
+      method: "PUT",
+      body: JSON.stringify(fields),
+    });
+    showToast("Run updated");
+    setEditingRun(null);
+    load();
+  };
+
+  const handleDeleteRun =async (run) => {
     if (!confirm(`Delete the ${run.weekday} run at "${run.meetup_location}"? This cannot be undone.`)) return;
     try {
       await authFetch(`/api/clubs/${activeClubId}/runs/${run.id}`, token, { method: "DELETE" });
@@ -199,6 +210,9 @@ export default function ClubDashboard() {
                           <td>{cellValue(r.average_distance)}</td>
                           <td>{cellValue(r.terrain)}</td>
                           <td className="admin-table-actions">
+                            <button type="button" className="admin-icon-btn" onClick={() => setEditingRun(r)} aria-label="Edit run">
+                              <IconEdit />
+                            </button>
                             <button type="button" className="admin-icon-btn danger" onClick={() => handleDeleteRun(r)} aria-label="Delete run">
                               <IconTrash />
                             </button>
@@ -316,6 +330,7 @@ export default function ClubDashboard() {
       )}
 
       {formOpen && <RunForm onSave={handleAddRun} onClose={() => setFormOpen(false)} />}
+      {editingRun && <RunForm run={editingRun} onSave={handleEditRun} onClose={() => setEditingRun(null)} />}
     </div>
   );
 }

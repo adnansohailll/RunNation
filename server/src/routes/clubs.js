@@ -465,28 +465,39 @@ router.get('/:id/runs', requireAuth, requireClubAccess, async (req, res) => {
   }
 });
 
+// Shared by create and update. `currentStartTime` lets an edit keep a legacy
+// free-text start time it didn't touch, instead of blocking the whole save.
+function validateRunFields(body, currentStartTime) {
+  const missing = RUN_REQUIRED_FIELDS.filter((f) => !String(body[f] ?? '').trim());
+  if (missing.length > 0) return `Missing required field(s): ${missing.join(', ')}`;
+
+  const startTimes = String(body.start_times ?? '').trim();
+  const unchanged = startTimes === String(currentStartTime ?? '').trim();
+  if (startTimes && !unchanged && !TIME_24H_RE.test(startTimes)) {
+    return 'start_times must be in 24-hour HH:MM format';
+  }
+  return null;
+}
+
+// Values in RUN_ALL_FIELDS order, trimmed, with blanks defaulted or nulled.
+const runValues = (body) => RUN_ALL_FIELDS.map((f) => {
+  const raw = String(body[f] ?? '').trim();
+  return raw || RUN_FIELD_DEFAULTS[f] || null;
+});
+
+const runAddress = (run) => [run.meetup_location, run.address_intersection]
+  .map((part) => String(part ?? '').trim())
+  .filter(Boolean)
+  .join(', ');
+
 // POST /api/clubs/:id/runs — super admin, or an admin of this club
 router.post('/:id/runs', requireAuth, requireClubAccess, async (req, res) => {
   const clubId = Number(req.params.id);
-  const missing = RUN_REQUIRED_FIELDS.filter((f) => !String(req.body?.[f] ?? '').trim());
-  if (missing.length > 0) {
-    return res.status(400).json({ error: `Missing required field(s): ${missing.join(', ')}` });
-  }
+  const error = validateRunFields(req.body || {});
+  if (error) return res.status(400).json({ error });
 
-  const startTimes = String(req.body?.start_times ?? '').trim();
-  if (startTimes && !TIME_24H_RE.test(startTimes)) {
-    return res.status(400).json({ error: 'start_times must be in 24-hour HH:MM format' });
-  }
-
-  const values = RUN_ALL_FIELDS.map((f) => {
-    const raw = String(req.body[f] ?? '').trim();
-    return raw || RUN_FIELD_DEFAULTS[f] || null;
-  });
-
-  const meetupLocation = values[RUN_ALL_FIELDS.indexOf('meetup_location')];
-  const addressIntersection = values[RUN_ALL_FIELDS.indexOf('address_intersection')];
-  const address = [meetupLocation, addressIntersection].filter(Boolean).join(', ');
-  const coords = await geocodeAddress(address);
+  const values = runValues(req.body);
+  const coords = await geocodeAddress(runAddress(req.body));
 
   try {
     const columns = [...RUN_ALL_FIELDS, 'club_id', 'latitude', 'longitude'];
@@ -497,6 +508,48 @@ router.post('/:id/runs', requireAuth, requireClubAccess, async (req, res) => {
       [...values, clubId, coords?.lat ?? null, coords?.lng ?? null]
     );
     res.status(201).json({ run: rows[0] });
+  } catch (err) {
+    console.error('Database error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/clubs/:id/runs/:runId — super admin, or an admin of this club.
+// Updates the run in place, so its comments and attendance are kept.
+router.put('/:id/runs/:runId', requireAuth, requireClubAccess, async (req, res) => {
+  const clubId = Number(req.params.id);
+  const runId = Number(req.params.runId);
+  if (!Number.isInteger(runId)) return res.status(400).json({ error: 'Invalid run id' });
+
+  try {
+    const { rows: existing } = await pool.query(
+      'SELECT * FROM run_metadata WHERE id = $1 AND club_id = $2',
+      [runId, clubId]
+    );
+    const current = existing[0];
+    if (!current) return res.status(404).json({ error: 'Run not found' });
+
+    const error = validateRunFields(req.body || {}, current.start_times);
+    if (error) return res.status(400).json({ error });
+
+    // Keep the saved coordinates unless the address changed or there are none.
+    // A changed address that fails to geocode clears them rather than leaving
+    // the run pinned to its old location.
+    let coords = { lat: current.latitude, lng: current.longitude };
+    const address = runAddress(req.body);
+    if (address !== runAddress(current) || coords.lat === null || coords.lng === null) {
+      coords = await geocodeAddress(address);
+    }
+
+    const columns = [...RUN_ALL_FIELDS, 'latitude', 'longitude'];
+    const { rows } = await pool.query(
+      `UPDATE run_metadata SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(', ')}
+       WHERE id = $${columns.length + 1} AND club_id = $${columns.length + 2}
+       RETURNING *`,
+      [...runValues(req.body), coords?.lat ?? null, coords?.lng ?? null, runId, clubId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Run not found' });
+    res.json({ run: rows[0] });
   } catch (err) {
     console.error('Database error:', err.message);
     res.status(500).json({ error: err.message });

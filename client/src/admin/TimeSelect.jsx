@@ -9,7 +9,10 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "
 export default function TimeSelect({ id, value, onChange, required }) {
   const { hour, minute, period } = to12hParts(value);
 
-  const set = (next) => onChange(to24hString(next.hour ?? hour, next.minute ?? minute, next.period ?? period));
+  // A saved time may not fall on a 5-minute step; keep it selectable.
+  const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
+
+  const set =(next) => onChange(to24hString(next.hour ?? hour, next.minute ?? minute, next.period ?? period));
 
   return (
     <div className="time-select" role="group" aria-labelledby={id ? `${id}-label` : undefined}>
@@ -33,7 +36,7 @@ export default function TimeSelect({ id, value, onChange, required }) {
         required={required}
         aria-label="Minute"
       >
-        {MINUTES.map((m) => (
+        {minutes.map((m) => (
           <option key={m} value={m}>{m}</option>
         ))}
       </select>
