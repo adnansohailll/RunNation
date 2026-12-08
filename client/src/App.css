@@ -1470,10 +1470,6 @@
   border-right: 3px solid var(--clr-primary);
 }
 
-.detail-hero-badge-center {
-  align-items: center;
-}
-
 .detail-hero-day {
   font-size: 1.1rem;
   font-weight: 700;

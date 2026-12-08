@@ -81,7 +81,7 @@ export default function ClubDetail() {
         {!loading && !error && club && (
           <>
             <div className="detail-hero">
-              <div className="detail-hero-badge detail-hero-badge-center">
+              <div className="detail-hero-badge">
                 {club.logo_url ? (
                   <img className="club-card-logo" style={{ width: 64, height: 64 }} src={club.logo_url} alt="" />
                 ) : (
