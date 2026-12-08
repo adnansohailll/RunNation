@@ -1526,6 +1526,26 @@
   color: var(--clr-accent);
 }
 
+/* Club name and address side by side; wraps only when there isn't room. */
+.detail-hero-subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 8px;
+}
+
+.detail-hero-subline .card-subtitle,
+.detail-hero-subline .detail-hero-address {
+  align-items: center;
+  margin-top: 0;
+  font-size: 0.86rem;
+}
+
+.detail-hero-subline svg {
+  margin-top: 0;
+}
+
 .detail-hero-description {
   display: flex;
   align-items: flex-start;

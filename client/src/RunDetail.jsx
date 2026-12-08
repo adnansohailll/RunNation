@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { IconArrowLeft, IconClock, IconMapPin } from "./icons.jsx";
+import { IconArrowLeft, IconClock, IconMapPin, IconUsers } from "./icons.jsx";
 import { cellValue, errorMessage, formatTime12h, googleMapsUrl } from "./utils.jsx";
 import RunComments from "./RunComments.jsx";
 import RunCalendar from "./RunCalendar.jsx";
@@ -79,11 +79,25 @@ export default function RunDetail() {
 
               <div className="detail-hero-body">
                 <h1 className="detail-hero-title">{cellValue(run.meetup_location)}</h1>
-                {run.address_intersection && (
-                  <p className="detail-hero-address">
-                    <IconMapPin />
-                    <span>{run.address_intersection}</span>
-                  </p>
+                {(run.club_name || run.address_intersection) && (
+                  <div className="detail-hero-subline">
+                    {run.club_name && (
+                      <Link to={`/club/${run.club_id}`} className="card-subtitle card-map-link">
+                        {run.club_logo_url ? (
+                          <img className="card-subtitle-club-logo" src={run.club_logo_url} alt="" />
+                        ) : (
+                          <IconUsers />
+                        )}
+                        <span>{run.club_name}</span>
+                      </Link>
+                    )}
+                    {run.address_intersection && (
+                      <p className="detail-hero-address">
+                        <IconMapPin />
+                        <span>{run.address_intersection}</span>
+                      </p>
+                    )}
+                  </div>
                 )}
 
                 {run.address_intersection && (
