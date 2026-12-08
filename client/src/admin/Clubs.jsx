@@ -21,12 +21,11 @@ export default function Clubs() {
   const loadClubs = useCallback((search = "") => {
     setLoading(true);
     const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    fetch(`/api/clubs${qs}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load clubs"))))
+    authFetch(`/api/clubs${qs}`, token)
       .then((data) => setClubs(data.clubs))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     const id = setTimeout(() => loadClubs(search), 250);
@@ -106,6 +105,7 @@ export default function Clubs() {
                 <th>Name</th>
                 <th>Location</th>
                 <th>Contact</th>
+                <th>Admin(s)</th>
                 <th></th>
               </tr>
             </thead>
@@ -115,6 +115,7 @@ export default function Clubs() {
                   <td>{club.name}</td>
                   <td>{club.location}</td>
                   <td>{club.contact_email || "—"}</td>
+                  <td>{club.admins?.map((a) => a.name || a.email).join(", ") || "—"}</td>
                   <td className="admin-table-actions">
                     <button type="button" className="admin-icon-btn" onClick={() => setAdminsClub(club)} aria-label="Manage admins">
                       <IconUsers />
@@ -134,7 +135,15 @@ export default function Clubs() {
       )}
 
       {formOpen && <ClubForm club={editingClub} onSave={handleSave} onClose={closeForm} />}
-      {adminsClub && <ClubAdmins club={adminsClub} onClose={() => setAdminsClub(null)} />}
+      {adminsClub && (
+        <ClubAdmins
+          club={adminsClub}
+          onClose={() => {
+            setAdminsClub(null);
+            loadClubs(search);
+          }}
+        />
+      )}
     </div>
   );
 }

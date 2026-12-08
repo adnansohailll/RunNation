@@ -55,12 +55,21 @@ async function requireClubAccess(req, res, next) {
   }
 }
 
-// GET /api/clubs — list clubs, optionally filtered by ?search= (name/location/description)
-router.get('/', async (req, res) => {
+const CLUB_ADMINS_COLUMN = `
+  (SELECT COALESCE(json_agg(json_build_object('id', u.id, 'name', u.name, 'email', u.email) ORDER BY u.name), '[]')
+   FROM club_admins ca
+   JOIN users u ON u.id = ca.user_id
+   WHERE ca.club_id = clubs.id) AS admins
+`;
+
+// GET /api/clubs — list clubs, optionally filtered by ?search= (name/location/description).
+// This route is public, so each club's admins are included only for super admins.
+router.get('/', optionalAuth, async (req, res) => {
   try {
     const search = (req.query.search || '').trim();
     const params = [];
-    let sql = 'SELECT * FROM clubs';
+    const columns = req.user?.role === 'super_admin' ? `*, ${CLUB_ADMINS_COLUMN}` : '*';
+    let sql = `SELECT ${columns} FROM clubs`;
     if (search) {
       params.push(`%${search}%`);
       sql += ' WHERE name ILIKE $1 OR location ILIKE $1 OR description ILIKE $1';
