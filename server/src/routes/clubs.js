@@ -62,13 +62,18 @@ const CLUB_ADMINS_COLUMN = `
    WHERE ca.club_id = clubs.id) AS admins
 `;
 
+const CLUB_RUN_COUNT_COLUMN = `
+  (SELECT COUNT(*)::int FROM run_metadata r WHERE r.club_id = clubs.id) AS run_count
+`;
+
 // GET /api/clubs — list clubs, optionally filtered by ?search= (name/location/description).
-// This route is public, so each club's admins are included only for super admins.
+// This route is public, so each club's admins and run count are included only
+// for super admins.
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const search = (req.query.search || '').trim();
     const params = [];
-    const columns = req.user?.role === 'super_admin' ? `*, ${CLUB_ADMINS_COLUMN}` : '*';
+    const columns = req.user?.role === 'super_admin' ? `*, ${CLUB_ADMINS_COLUMN}, ${CLUB_RUN_COUNT_COLUMN}` : '*';
     let sql = `SELECT ${columns} FROM clubs`;
     if (search) {
       params.push(`%${search}%`);

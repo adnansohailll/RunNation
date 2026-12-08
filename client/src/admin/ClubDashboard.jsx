@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
-import { IconPlus, IconEdit, IconRoute, IconClock, IconTrash, IconCheckCircle, IconX } from "../icons.jsx";
-import { cellValue, formatTime12h } from "../utils.jsx";
+import { IconPlus, IconRoute, IconClock, IconTrash, IconCheckCircle, IconX } from "../icons.jsx";
+import { cellValue } from "../utils.jsx";
 import RunForm from "./RunForm.jsx";
+import RunsTable from "./RunsTable.jsx";
 import "../auth/auth.css";
 import "./admin.css";
 
@@ -18,7 +19,6 @@ export default function ClubDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [editingRun, setEditingRun] = useState(null);
   const [respondingId, setRespondingId] = useState(null);
   const [removingUserId, setRemovingUserId] = useState(null);
   const [activeSection, setActiveSection] = useState("runs");
@@ -90,27 +90,6 @@ export default function ClubDashboard() {
     showToast("Run added");
     setFormOpen(false);
     load();
-  };
-
-  const handleEditRun = async (fields) => {
-    await authFetch(`/api/clubs/${activeClubId}/runs/${editingRun.id}`, token, {
-      method: "PUT",
-      body: JSON.stringify(fields),
-    });
-    showToast("Run updated");
-    setEditingRun(null);
-    load();
-  };
-
-  const handleDeleteRun =async (run) => {
-    if (!confirm(`Delete the ${run.weekday} run at "${run.meetup_location}"? This cannot be undone.`)) return;
-    try {
-      await authFetch(`/api/clubs/${activeClubId}/runs/${run.id}`, token, { method: "DELETE" });
-      showToast("Run deleted");
-      load();
-    } catch (err) {
-      showToast(err.message, "error");
-    }
   };
 
   if (clubs.length === 0) {
@@ -186,43 +165,7 @@ export default function ClubDashboard() {
                 </button>
               </div>
 
-              {runs.length === 0 ? (
-                <p className="status-text">No runs added yet.</p>
-              ) : (
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Day</th>
-                        <th>Time</th>
-                        <th>Location</th>
-                        <th>Distance</th>
-                        <th>Terrain</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {runs.map((r) => (
-                        <tr key={r.id}>
-                          <td>{cellValue(r.weekday)}</td>
-                          <td>{cellValue(formatTime12h(r.start_times))}</td>
-                          <td>{cellValue(r.meetup_location)}</td>
-                          <td>{cellValue(r.average_distance)}</td>
-                          <td>{cellValue(r.terrain)}</td>
-                          <td className="admin-table-actions">
-                            <button type="button" className="admin-icon-btn" onClick={() => setEditingRun(r)} aria-label="Edit run">
-                              <IconEdit />
-                            </button>
-                            <button type="button" className="admin-icon-btn danger" onClick={() => handleDeleteRun(r)} aria-label="Delete run">
-                              <IconTrash />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <RunsTable clubId={activeClubId} runs={runs} onChanged={load} />
             </>
           )}
 
@@ -330,7 +273,6 @@ export default function ClubDashboard() {
       )}
 
       {formOpen && <RunForm onSave={handleAddRun} onClose={() => setFormOpen(false)} />}
-      {editingRun && <RunForm run={editingRun} onSave={handleEditRun} onClose={() => setEditingRun(null)} />}
     </div>
   );
 }

@@ -306,6 +306,35 @@
   padding: 28px 30px;
 }
 
+.admin-icon-btn.with-count {
+  width: auto;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--clr-text-muted);
+  text-decoration: none;
+}
+
+.admin-back-link:hover {
+  color: var(--clr-text);
+}
+
+.admin-back-link svg {
+  width: 14px;
+  height: 14px;
+}
+
 .admin-modal-header {
   display: flex;
   align-items: center;

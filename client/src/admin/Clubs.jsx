@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
-import { IconEdit, IconTrash, IconPlus, IconSearch, IconUsers } from "../icons.jsx";
+import { IconEdit, IconTrash, IconPlus, IconSearch, IconUsers, IconRoute } from "../icons.jsx";
 import ClubForm from "./ClubForm.jsx";
 import ClubAdmins from "./ClubAdmins.jsx";
 import "../auth/auth.css";
@@ -117,6 +118,15 @@ export default function Clubs() {
                   <td>{club.contact_email || "—"}</td>
                   <td>{club.admins?.map((a) => a.name || a.email).join(", ") || "—"}</td>
                   <td className="admin-table-actions">
+                    <Link
+                      to={`/admin/clubs/${club.id}/runs`}
+                      className="admin-icon-btn with-count"
+                      aria-label={`View runs (${club.run_count ?? 0})`}
+                      title="View runs"
+                    >
+                      <IconRoute />
+                      <span>{club.run_count ?? 0}</span>
+                    </Link>
                     <button type="button" className="admin-icon-btn" onClick={() => setAdminsClub(club)} aria-label="Manage admins">
                       <IconUsers />
                     </button>

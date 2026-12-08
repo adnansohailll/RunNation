@@ -20,6 +20,7 @@ import Signup from './auth/Signup.jsx'
 import Activate from './auth/Activate.jsx'
 import AdminLayout, { AdminIndex } from './admin/AdminLayout.jsx'
 import AdminClubs from './admin/Clubs.jsx'
+import AdminClubRuns from './admin/ClubRuns.jsx'
 import AdminUsers from './admin/Users.jsx'
 
 createRoot(document.getElementById('root')).render(
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminIndex />} />
                   <Route path="clubs" element={<AdminClubs />} />
+                  <Route path="clubs/:id/runs" element={<AdminClubRuns />} />
                   <Route path="users" element={<AdminUsers />} />
                 </Route>
               </Route>
