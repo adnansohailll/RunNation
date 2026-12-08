@@ -4,7 +4,8 @@ import {
   IconClock, IconMapPin, IconRoute, IconTerrain, IconUsers, IconArrowRight,
   IconFilter, IconX, IconLocate, IconList, IconMap,
 } from "./icons.jsx";
-import { cellValue, errorMessage, formatTime12h, googleMapsUrl, loadGoogleMaps, WEEKDAYS, haversineMiles, timePeriod } from "./utils.jsx";
+import { cellValue, errorMessage, googleMapsUrl, loadGoogleMaps, WEEKDAYS, haversineMiles, timePeriod } from "./utils.jsx";
+import RunCardHeader from "./RunCardHeader.jsx";
 import banner1 from "./assets/images/banner-1.jpg";
 import banner2 from "./assets/images/banner-2.jpg";
 import banner3 from "./assets/images/banner-3.jpg";
@@ -325,12 +326,13 @@ export default function Dashboard() {
 
     mapRows.forEach((row) => {
       const position = { lat: Number(row.latitude), lng: Number(row.longitude) };
-      const marker = new maps.Marker({ map, position, title: row.meetup_location });
+      const marker = new maps.Marker({ map, position, title: row.run_name || row.meetup_location });
 
       marker.addListener("click", () => {
         infoWindowRef.current.setContent(`
           <div class="map-info-window">
-            <strong>${escapeHtml(row.meetup_location)}</strong>
+            <strong>${escapeHtml(row.run_name || row.meetup_location)}</strong>
+            ${row.run_name ? `<div>${escapeHtml(row.meetup_location)}</div>` : ""}
             ${row.address_intersection ? `<div>${escapeHtml(row.address_intersection)}</div>` : ""}
             <div>${escapeHtml(row.weekday)} · ${escapeHtml(row.start_times)}</div>
             <a href="/run/${encodeURIComponent(row.id)}">View details →</a>
@@ -599,13 +601,7 @@ export default function Dashboard() {
                   <div className="cards-grid">
                     {pageRows.map((row, idx) => (
                       <div key={idx} className="run-card">
-                        <div className="card-day-col">
-                          <span className="badge-day">{cellValue(row.weekday)}</span>
-                          <span className="badge-time">
-                            <IconClock />
-                            {cellValue(formatTime12h(row.start_times))}
-                          </span>
-                        </div>
+                        <RunCardHeader run={row} />
 
                         <div className="card-main">
                           <div className="card-info">

@@ -64,6 +64,10 @@ export const to24hString = (hour, minute, period) => {
   return `${String(hour24).padStart(2, "0")}:${minute}`;
 };
 
+/* ---- A club's address as one line: "City, State, Country" ---- */
+export const clubAddress = (club) =>
+  [club.city, club.state, club.country].filter(Boolean).join(", ");
+
 /* ---- Build a Google Maps search URL for a run's location ---- */
 export const googleMapsUrl = (row) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(

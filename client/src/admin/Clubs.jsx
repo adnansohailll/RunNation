@@ -5,6 +5,7 @@ import { useToast } from "../toast/useToast.js";
 import { IconEdit, IconTrash, IconPlus, IconSearch, IconUsers, IconRoute } from "../icons.jsx";
 import ClubForm from "./ClubForm.jsx";
 import ClubAdmins from "./ClubAdmins.jsx";
+import { clubAddress } from "../utils.jsx";
 import "../auth/auth.css";
 import "./admin.css";
 
@@ -114,7 +115,7 @@ export default function Clubs() {
               {clubs.map((club) => (
                 <tr key={club.id}>
                   <td>{club.name}</td>
-                  <td>{club.location}</td>
+                  <td>{clubAddress(club)}</td>
                   <td>{club.contact_email || "—"}</td>
                   <td>{club.admins?.map((a) => a.name || a.email).join(", ") || "—"}</td>
                   <td className="admin-table-actions">

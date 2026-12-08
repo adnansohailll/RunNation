@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   IconArrowLeft, IconArrowRight, IconMapPin, IconMail, IconPhone,
-  IconUsers, IconClock, IconRoute, IconTerrain, IconInfo, IconUserPlus, IconCheckCircle,
+  IconUsers, IconRoute, IconTerrain, IconInfo, IconUserPlus, IconCheckCircle,
 } from "./icons.jsx";
-import { cellValue, errorMessage, formatTime12h } from "./utils.jsx";
+import { cellValue, errorMessage, clubAddress } from "./utils.jsx";
+import RunCardHeader from "./RunCardHeader.jsx";
 import { useAuth, authFetch } from "./auth/useAuth.js";
 import { useToast } from "./toast/useToast.js";
 
@@ -92,7 +93,10 @@ export default function ClubDetail() {
 
               <div className="detail-hero-body">
                 <div className="detail-hero-title-row">
-                  <h1 className="detail-hero-title">{club.name}</h1>
+                  <h1 className="detail-hero-title">
+                    {club.name}
+                    {club.short_name && ` (${club.short_name})`}
+                  </h1>
 
                   {!club.isMyClubAdmin && (
                     <div className="detail-hero-join">
@@ -116,10 +120,10 @@ export default function ClubDetail() {
                   )}
                 </div>
 
-                {club.location && (
+                {clubAddress(club) && (
                   <p className="detail-hero-address">
                     <IconMapPin />
-                    <span>{club.location}</span>
+                    <span>{clubAddress(club)}</span>
                   </p>
                 )}
 
@@ -169,13 +173,7 @@ export default function ClubDetail() {
               <div className="cards-grid">
                 {runs.map((r) => (
                   <div key={r.id} className="run-card">
-                    <div className="card-day-col">
-                      <span className="badge-day">{cellValue(r.weekday)}</span>
-                      <span className="badge-time">
-                        <IconClock />
-                        {cellValue(formatTime12h(r.start_times))}
-                      </span>
-                    </div>
+                    <RunCardHeader run={r} />
 
                     <div className="card-main">
                       <div className="card-info">

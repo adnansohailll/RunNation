@@ -30,9 +30,12 @@ async function main() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS clubs (
       id             SERIAL PRIMARY KEY,
+      short_name     TEXT,
       name           TEXT NOT NULL,
       description    TEXT NOT NULL,
-      location       TEXT NOT NULL,
+      country        TEXT,
+      state          TEXT,
+      city           TEXT NOT NULL,
       contact_email  TEXT,
       contact_phone  TEXT,
       website        TEXT,
@@ -49,7 +52,7 @@ async function main() {
     DO $$
     BEGIN
       IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'run_groups') THEN
-        INSERT INTO clubs (id, name, description, location, contact_email, contact_phone, website, meetup_day, meetup_time, logo_url, created_by, created_at, updated_at)
+        INSERT INTO clubs (id, name, description, city, contact_email, contact_phone, website, meetup_day, meetup_time, logo_url, created_by, created_at, updated_at)
         SELECT id, name, description, location, contact_email, contact_phone, website, meetup_day, meetup_time, logo_url, created_by, created_at, updated_at
         FROM run_groups
         ON CONFLICT (id) DO NOTHING;
@@ -82,6 +85,8 @@ async function main() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS run_metadata (
       id                   SERIAL PRIMARY KEY,
+      club_id              INTEGER REFERENCES clubs(id),
+      run_name             TEXT,
       weekday              TEXT NOT NULL,
       start_times          TEXT,
       meetup_location      TEXT NOT NULL,
@@ -91,7 +96,6 @@ async function main() {
       pace_groups          TEXT DEFAULT 'All levels welcome',
       latitude             DOUBLE PRECISION,
       longitude            DOUBLE PRECISION,
-      club_id              INTEGER REFERENCES clubs(id),
       created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);

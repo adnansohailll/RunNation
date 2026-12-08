@@ -4,9 +4,12 @@ import "../auth/auth.css";
 import "./admin.css";
 
 const FIELDS = [
+  { key: "short_name", label: "Short name" },
   { key: "name", label: "Name", required: true },
   { key: "description", label: "Description", required: true, textarea: true },
-  { key: "location", label: "Location", required: true },
+  { key: "country", label: "Country (e.g. US, CA, MX)", required: true },
+  { key: "state", label: "State / province (e.g. NJ, ON)", required: true },
+  { key: "city", label: "City", required: true },
   { key: "contact_email", label: "Contact email" },
   { key: "contact_phone", label: "Contact phone" },
   { key: "website", label: "Website" },

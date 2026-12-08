@@ -6,6 +6,7 @@ import "../auth/auth.css";
 import "./admin.css";
 
 const FIELDS = [
+  { key: "run_name", label: "Run name", required: true },
   { key: "meetup_location", label: "Meetup location", required: true },
   { key: "address_intersection", label: "Address / intersection" },
   { key: "start_times", label: "Start time", type: "time", defaultValue: "07:00" },

@@ -78,7 +78,14 @@ export default function RunDetail() {
               </div>
 
               <div className="detail-hero-body">
-                <h1 className="detail-hero-title">{cellValue(run.meetup_location)}</h1>
+                {run.run_name ? (
+                  <>
+                    <h1 className="detail-hero-title">{run.run_name}</h1>
+                    <h2 className="detail-hero-meetup">{cellValue(run.meetup_location)}</h2>
+                  </>
+                ) : (
+                  <h1 className="detail-hero-title">{cellValue(run.meetup_location)}</h1>
+                )}
                 {(run.club_name || run.address_intersection) && (
                   <div className="detail-hero-subline">
                     {run.club_name && (

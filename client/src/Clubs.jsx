@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconMapPin, IconMail, IconPhone, IconUsers, IconArrowRight } from "./icons.jsx";
-import { errorMessage } from "./utils.jsx";
+import { errorMessage, clubAddress } from "./utils.jsx";
 
 export default function Clubs() {
   const [rows, setRows]     = useState([]);
@@ -57,10 +57,10 @@ export default function Clubs() {
                 </div>
 
                 <div className="club-card-body">
-                  {club.location && (
+                  {clubAddress(club) && (
                     <p className="card-subtitle">
                       <IconMapPin />
-                      <span>{club.location}</span>
+                      <span>{clubAddress(club)}</span>
                     </p>
                   )}
                   {club.description && (

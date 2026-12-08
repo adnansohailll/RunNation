@@ -24,7 +24,7 @@ export default function RunsTable({ clubId, runs, onChanged }) {
   };
 
   const handleDeleteRun = async (run) => {
-    if (!confirm(`Delete the ${run.weekday} run at "${run.meetup_location}"? This cannot be undone.`)) return;
+    if (!confirm(`Delete the ${run.weekday} run "${run.run_name || run.meetup_location}"? This cannot be undone.`)) return;
     try {
       await authFetch(`/api/clubs/${clubId}/runs/${run.id}`, token, { method: "DELETE" });
       showToast("Run deleted");
@@ -43,6 +43,7 @@ export default function RunsTable({ clubId, runs, onChanged }) {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Run Name</th>
                 <th>Day</th>
                 <th>Time</th>
                 <th>Location</th>
@@ -54,6 +55,7 @@ export default function RunsTable({ clubId, runs, onChanged }) {
             <tbody>
               {runs.map((r) => (
                 <tr key={r.id}>
+                  <td>{cellValue(r.run_name)}</td>
                   <td>{cellValue(r.weekday)}</td>
                   <td>{cellValue(formatTime12h(r.start_times))}</td>
                   <td>{cellValue(r.meetup_location)}</td>

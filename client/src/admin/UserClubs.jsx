@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
 import { IconX, IconSearch, IconUserPlus } from "../icons.jsx";
+import { clubAddress } from "../utils.jsx";
 import "../auth/auth.css";
 import "./admin.css";
 
@@ -114,7 +115,7 @@ export default function UserClubs({ user, onClose, onChange }) {
                   >
                     <span>
                       <strong>{c.name}</strong>
-                      <span className="admin-search-result-email">{c.location}</span>
+                      <span className="admin-search-result-email">{clubAddress(c)}</span>
                     </span>
                     <IconUserPlus />
                   </button>
