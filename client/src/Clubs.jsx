@@ -1,15 +1,26 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { IconMapPin, IconMail, IconPhone, IconUsers, IconArrowRight } from "./icons.jsx";
+import { Link, useSearchParams } from "react-router-dom";
+import { IconMapPin, IconMail, IconPhone, IconUsers, IconArrowRight, IconX } from "./icons.jsx";
 import { errorMessage, clubAddress } from "./utils.jsx";
 
 export default function Clubs() {
   const [rows, setRows]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]   = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = (searchParams.get("search") || "").trim();
+
+  /* Reset loading/error state when the search changes. Adjusting state
+     during render (rather than in an effect) avoids an extra re-render. */
+  const [prevSearch, setPrevSearch] = useState(search);
+  if (search !== prevSearch) {
+    setPrevSearch(search);
+    setLoading(true);
+    setError(null);
+  }
 
   useEffect(() => {
-    fetch("/api/clubs")
+    fetch(search ? `/api/clubs?search=${encodeURIComponent(search)}` : "/api/clubs")
       .then((res) => {
         if (!res.ok) return res.json().then((e) => Promise.reject(e.error));
         return res.json();
@@ -17,7 +28,7 @@ export default function Clubs() {
       .then((data) => setRows(data.clubs))
       .catch((err) => setError(errorMessage(err, "Failed to load clubs.")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [search]);
 
   return (
     <main className="main">
@@ -26,6 +37,11 @@ export default function Clubs() {
           <h2 className="section-title">Clubs</h2>
           {!loading && !error && (
             <span className="badge">{rows.length} club{rows.length === 1 ? "" : "s"}</span>
+          )}
+          {search && (
+            <button type="button" className="badge badge-muted clubs-search-chip" onClick={() => setSearchParams({})}>
+              Matching “{search}” <IconX />
+            </button>
           )}
         </div>
 
@@ -38,7 +54,9 @@ export default function Clubs() {
         )}
 
         {!loading && !error && rows.length === 0 && (
-          <p className="status-text">No clubs to show yet.</p>
+          <p className="status-text">
+            {search ? `No clubs match “${search}”.` : "No clubs to show yet."}
+          </p>
         )}
 
         {!loading && !error && rows.length > 0 && (

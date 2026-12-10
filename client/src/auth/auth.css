@@ -119,7 +119,7 @@
   border-radius: var(--radius-sm);
   border: none;
   background-color: var(--clr-accent);
-  color: var(--clr-primary);
+  color: var(--clr-on-accent);
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;

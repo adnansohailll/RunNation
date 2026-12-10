@@ -1,12 +1,19 @@
 import { IconUsers } from "./icons.jsx";
-import EmptyStatePage from "./EmptyStatePage.jsx";
+import ComingSoon from "./ComingSoon.jsx";
 
 export default function Instructors() {
   return (
-    <EmptyStatePage
+    <ComingSoon
       title="Instructors"
-      message="No instructors have joined the roster yet — check back soon."
+      accent="blue"
       icon={<IconUsers />}
+      headline="Coaches and instructors are lacing up."
+      text="Whether you’re chasing your first 5K or a marathon PR, you’ll soon be able to find someone to help you get there."
+      features={[
+        "Find coaches and instructors near you",
+        "Compare specialties, from beginners to racers",
+        "Get in touch directly",
+      ]}
     />
   );
 }

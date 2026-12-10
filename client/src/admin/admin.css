@@ -62,7 +62,7 @@
   border-radius: var(--radius-sm);
   border: none;
   background-color: var(--clr-accent);
-  color: var(--clr-primary);
+  color: var(--clr-on-accent);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -201,13 +201,13 @@
 }
 
 .admin-role-badge.role-admin {
-  background-color: rgba(252, 171, 8, 0.18);
+  background-color: var(--clr-accent-soft);
   color: var(--clr-accent-hover);
 }
 
 .admin-role-badge.role-super_admin {
   background-color: var(--clr-accent);
-  color: var(--clr-primary);
+  color: var(--clr-on-accent);
 }
 
 /* ---- Run group chips (Users page) ---- */

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   IconClock, IconMapPin, IconRoute, IconTerrain, IconUsers, IconArrowRight,
   IconFilter, IconX, IconLocate, IconList, IconMap,
@@ -36,10 +36,17 @@ export default function Dashboard() {
   const [error, setError]      = useState(null);
   const [activeSlide, setSlide] = useState(0);
   const [page, setPage]        = useState(1);
-  const [selectedDays, setSelectedDays] = useState(() => new Set());
-  const [selectedPeriods, setSelectedPeriods] = useState(() => new Set()); // "AM" | "PM"
+  /* Optional ?day=Thursday&time=AM presets (e.g. from the home page's
+     "See all Thursday runs" link) seed the filters on first load. */
+  const [searchParams] = useSearchParams();
+  const [selectedDays, setSelectedDays] = useState(
+    () => new Set(searchParams.getAll("day").filter((d) => WEEKDAYS.some((w) => w.full === d)))
+  );
+  const [selectedPeriods, setSelectedPeriods] = useState(
+    () => new Set(searchParams.getAll("time").filter((p) => p === "AM" || p === "PM"))
+  ); // "AM" | "PM"
   const [view, setView]        = useState("list"); // "list" | "map"
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(() => selectedDays.size > 0 || selectedPeriods.size > 0);
 
   /* Radius ("Near") filter state — shared between the list and map views */
   const [addressInput, setAddressInput] = useState("");
@@ -302,7 +309,7 @@ export default function Dashboard() {
         icon: {
           path: maps.SymbolPath.CIRCLE,
           scale: 8,
-          fillColor: "#c9963a",
+          fillColor: "#FF5A1F",
           fillOpacity: 1,
           strokeColor: "#ffffff",
           strokeWeight: 2,
@@ -314,10 +321,10 @@ export default function Dashboard() {
         map,
         center: centerPoint,
         radius: radiusMiles * 1609.34,
-        strokeColor: "#c9963a",
+        strokeColor: "#FF5A1F",
         strokeOpacity: 0.7,
         strokeWeight: 2,
-        fillColor: "#c9963a",
+        fillColor: "#FF5A1F",
         fillOpacity: 0.08,
       });
       bounds.union(radiusCircleRef.current.getBounds());

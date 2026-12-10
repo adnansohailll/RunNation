@@ -1,12 +1,19 @@
 import { IconRoute } from "./icons.jsx";
-import EmptyStatePage from "./EmptyStatePage.jsx";
+import ComingSoon from "./ComingSoon.jsx";
 
 export default function Races() {
   return (
-    <EmptyStatePage
+    <ComingSoon
       title="Races"
-      message="The starting line is quiet for now — no races on the calendar yet."
+      accent="flame"
       icon={<IconRoute />}
+      headline="The race calendar is almost at the start line."
+      text="Soon you’ll find local 5Ks, 10Ks, half marathons and marathons — with dates, distances, and the clubs training for them."
+      features={[
+        "Races by city, date, and distance",
+        "See which clubs are training for each race",
+        "Save the races you’re eyeing",
+      ]}
     />
   );
 }

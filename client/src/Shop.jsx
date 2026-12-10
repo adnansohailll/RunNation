@@ -1,12 +1,19 @@
 import { IconShop } from "./icons.jsx";
-import EmptyStatePage from "./EmptyStatePage.jsx";
+import ComingSoon from "./ComingSoon.jsx";
 
 export default function Shop() {
   return (
-    <EmptyStatePage
+    <ComingSoon
       title="Shop"
-      message="Our shop is coming soon — gear up here once it launches."
+      accent="violet"
       icon={<IconShop />}
+      headline="Gear up — the RunNation shop is coming."
+      text="Tees, caps, and race-day essentials for the runners and clubs who make every week count."
+      features={[
+        "RunNation tees, caps, and run gear",
+        "Club merch for your crew",
+        "Limited drops — first come, first served",
+      ]}
     />
   );
 }

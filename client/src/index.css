@@ -4,20 +4,28 @@
    THEME VARIABLES — swap these to change the entire palette
    ============================================================ */
 :root {
-  /* Brand — RunNation palette (Web + digital v1.0, July 2026) */
-  --gold:        #F8CA38;
-  --gold-text:   #9F6B03;
+  /* Brand — RunNation palette. The yellow/gold was retired in favor of
+     "flame" orange plus the logo's gold → orange → pink → violet gradient
+     (used as a thin stripe on the header and footer). */
   --navy:        #201863;
   --navy-tint:   #F2F1F8;
-  --orange:      #E25F07;
-  --orange-text: #B04804;
+  --ink:         #15122E;
+  --flame:       #FF5A1F;
+  --flame-hover: #E8480F;
+  --flame-text:  #C2410C;
+  --flame-tint:  #FFE6DA;
+  --orange:      var(--flame);
+  --orange-text: var(--flame-text);
+  --brand-gradient: linear-gradient(90deg, #FFB020 0%, #FF5A1F 30%, #FF3D8B 65%, #7C5CFF 100%);
 
   /* Brand — mapped onto the app's existing semantic roles */
   --clr-primary:       var(--navy);
   --clr-primary-dark:  #150F45;
   --clr-primary-light: var(--orange);
-  --clr-accent:        var(--gold);
-  --clr-accent-hover:  var(--gold-text);
+  --clr-accent:        var(--flame);
+  --clr-accent-hover:  var(--flame-text);
+  --clr-accent-soft:   var(--flame-tint);  /* card header strips, count badges */
+  --clr-on-accent:     #ffffff;            /* text on a solid --clr-accent fill */
 
   /* Backgrounds */
   --clr-bg:            var(--navy-tint);
@@ -33,10 +41,16 @@
   --clr-border:        #DAD7EE;
 
   /* Header / Footer */
-  --clr-header-bg:     var(--gold);
-  --clr-header-text:   var(--navy);
-  --clr-footer-bg:     var(--gold);
-  --clr-footer-text:   #222222;
+  --clr-header-bg:       #ffffff;
+  --clr-header-text:     var(--navy);
+  --clr-header-muted:    rgba(32, 24, 99, 0.72);
+  --clr-header-hover:    rgba(32, 24, 99, 0.06);
+  --clr-header-control:  #F4F3F9;
+  --clr-header-border:   #E7E4EE;
+  --clr-nav-active-bg:   var(--flame-tint);
+  --clr-nav-active-text: var(--flame-text);
+  --clr-footer-bg:       var(--ink);
+  --clr-footer-text:     rgba(255, 255, 255, 0.72);
 
   /* Table */
   --clr-thead-bg:      var(--navy);
@@ -65,10 +79,16 @@
 
   --clr-border:       #2C2568;
 
-  --clr-header-bg:    var(--gold);
-  --clr-header-text:  var(--navy);
-  --clr-footer-bg:    var(--gold);
-  --clr-footer-text:  #222222;
+  --clr-header-bg:       #0F0C2E;
+  --clr-header-text:     #ffffff;
+  --clr-header-muted:    rgba(255, 255, 255, 0.72);
+  --clr-header-hover:    rgba(255, 255, 255, 0.08);
+  --clr-header-control:  rgba(255, 255, 255, 0.08);
+  --clr-header-border:   rgba(255, 255, 255, 0.12);
+  --clr-nav-active-bg:   rgba(255, 90, 31, 0.18);
+  --clr-nav-active-text: #FF8A5C;
+  --clr-footer-bg:       #0C0A24;
+  --clr-footer-text:     rgba(255, 255, 255, 0.72);
 
   --clr-thead-bg:     #1B1550;
   --clr-thead-text:   var(--navy-tint);

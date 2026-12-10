@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 import { IconSun, IconMoon, IconMenu, IconX, IconLogOut, IconUser, IconChevronDown } from "./icons.jsx";
 import { useAuth } from "./auth/useAuth.js";
@@ -10,7 +10,7 @@ const navLinkClass = ({ isActive }) => `nav-link${isActive ? " active" : ""}`;
 
 const navLinks = (onNavigate) => (
   <>
-    <NavLink to="/" end className={navLinkClass} onClick={onNavigate}>Clubs</NavLink>
+    <NavLink to="/clubs" className={navLinkClass} onClick={onNavigate}>Clubs</NavLink>
     <NavLink to="/runs" className={navLinkClass} onClick={onNavigate}>Runs</NavLink>
     <NavLink to="/races" className={navLinkClass} onClick={onNavigate}>Races</NavLink>
     <NavLink to="/events" className={navLinkClass} onClick={onNavigate}>Events</NavLink>
@@ -121,9 +121,9 @@ function App() {
       <header className="header">
         <div className="header-inner">
           {/* Brand */}
-          <div className="brand">
+          <Link to="/" className="brand" aria-label="RunNation home">
             <img src={logo} alt="RunNation" className="brand-logo" />
-          </div>
+          </Link>
 
           {/* Navigation */}
           <nav className="nav">{navLinks(null)}</nav>

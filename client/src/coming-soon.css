@@ -1,0 +1,296 @@
+/* ============================================================
+   COMING SOON — shared page for sections without data yet.
+   Accent per page via .cs-flame / .cs-pink / .cs-blue / .cs-mint /
+   .cs-violet, which set --cs (solid), --cs-ink (text), --cs-tint (bg).
+   ============================================================ */
+
+.cs-flame  { --cs: #FF5A1F; --cs-ink: #C2410C; --cs-tint: #FFE6DA; }
+.cs-pink   { --cs: #FF3D8B; --cs-ink: #BE185D; --cs-tint: #FFE3EF; }
+.cs-blue   { --cs: #2D6BFF; --cs-ink: #1D4ED8; --cs-tint: #E1EAFF; }
+.cs-mint   { --cs: #10C98B; --cs-ink: #047857; --cs-tint: #D7F7EA; }
+.cs-violet { --cs: #7C5CFF; --cs-ink: #5B3FD9; --cs-tint: #ECE7FF; }
+
+[data-theme="dark"] .cs-flame  { --cs-ink: #FF8A5C; --cs-tint: rgba(255, 90, 31, 0.16); }
+[data-theme="dark"] .cs-pink   { --cs-ink: #FF7DB0; --cs-tint: rgba(255, 61, 139, 0.16); }
+[data-theme="dark"] .cs-blue   { --cs-ink: #82A6FF; --cs-tint: rgba(45, 107, 255, 0.2); }
+[data-theme="dark"] .cs-mint   { --cs-ink: #4FE0AE; --cs-tint: rgba(16, 201, 139, 0.16); }
+[data-theme="dark"] .cs-violet { --cs-ink: #AE9BFF; --cs-tint: rgba(124, 92, 255, 0.2); }
+
+.cs {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 80px 24px;
+  font-family: "Archivo", "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(520px 380px at 85% 20%, color-mix(in srgb, var(--cs) 16%, transparent), transparent 70%),
+    radial-gradient(420px 320px at 10% 100%, color-mix(in srgb, var(--cs) 10%, transparent), transparent 70%),
+    var(--clr-bg);
+}
+
+.cs-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 56px;
+  align-items: center;
+}
+
+/* ---- Copy ---- */
+.cs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 12px;
+  border-radius: 999px;
+  background: var(--cs-tint);
+  color: var(--cs-ink);
+  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cs-pulse {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cs);
+}
+
+.cs-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--cs);
+  animation: cs-pulse 1.8s ease-out infinite;
+}
+
+@keyframes cs-pulse {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to   { transform: scale(1.9); opacity: 0; }
+}
+
+.cs-eyebrow {
+  margin-top: 26px;
+  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--clr-text-muted);
+}
+
+.cs-title {
+  margin-top: 10px;
+  font-size: clamp(2.2rem, 4.4vw, 3.5rem);
+  font-weight: 800;
+  font-stretch: 106%;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--clr-text);
+}
+
+.cs-lede {
+  max-width: 520px;
+  margin-top: 18px;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--clr-text-muted);
+}
+
+.cs-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.cs-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--clr-text);
+}
+
+.cs-list svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--cs);
+}
+
+.cs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cs-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cs-btn:hover {
+  transform: translateY(-2px);
+}
+
+.cs-btn-primary {
+  background: var(--flame);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(255, 90, 31, 0.32);
+}
+
+.cs-btn-primary:hover {
+  background: var(--flame-hover);
+  box-shadow: 0 12px 28px rgba(255, 90, 31, 0.42);
+}
+
+.cs-btn-ghost {
+  border-color: var(--clr-text);
+  color: var(--clr-text);
+}
+
+.cs-btn-ghost:hover {
+  background: var(--clr-surface);
+}
+
+/* ---- Visual: icon disc on running-track rings ---- */
+.cs-visual {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 400px;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+}
+
+.cs-rings,
+.cs-rings span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.cs-rings span {
+  border: 2px dashed color-mix(in srgb, var(--cs) 35%, transparent);
+  animation: cs-spin 40s linear infinite;
+}
+
+.cs-rings span:nth-child(2) {
+  inset: 14%;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--cs) 22%, transparent);
+  animation: none;
+}
+
+.cs-rings span:nth-child(3) {
+  inset: 28%;
+  border-color: color-mix(in srgb, var(--cs) 30%, transparent);
+  animation-duration: 26s;
+  animation-direction: reverse;
+}
+
+@keyframes cs-spin {
+  to { transform: rotate(360deg); }
+}
+
+.cs-disc {
+  position: relative;
+  width: 38%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cs);
+  color: #fff;
+  box-shadow:
+    0 0 0 10px var(--cs-tint),
+    0 20px 50px color-mix(in srgb, var(--cs) 40%, transparent);
+}
+
+.cs-disc svg {
+  width: 44%;
+  height: 44%;
+}
+
+.cs-tag {
+  position: absolute;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  box-shadow: var(--shadow-md);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--clr-text);
+  white-space: nowrap;
+  animation: cs-float 5s ease-in-out infinite;
+}
+
+.cs-tag-a {
+  top: 12%;
+  right: 2%;
+}
+
+.cs-tag-b {
+  bottom: 14%;
+  left: 0;
+  color: var(--cs-ink);
+  animation-delay: -2.5s;
+}
+
+@keyframes cs-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 900px) {
+  .cs {
+    padding: 56px 20px 72px;
+  }
+
+  .cs-wrap {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .cs-visual {
+    order: -1;
+    max-width: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs *,
+  .cs *::before,
+  .cs *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

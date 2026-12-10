@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import Dashboard from './Dashboard.jsx'
+import Home from './Home.jsx'
 import RunDetail from './RunDetail.jsx'
 import Clubs from './Clubs.jsx'
 import ClubDetail from './ClubDetail.jsx'
@@ -30,7 +31,7 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <Routes>
             <Route element={<App />}>
-              <Route index element={<Clubs />} />
+              <Route index element={<Home />} />
               <Route path="runs" element={<Dashboard />} />
               <Route path="run/:id" element={<RunDetail />} />
               <Route path="clubs" element={<Clubs />} />
