@@ -1,0 +1,121 @@
+/* ============================================================
+   RUNS LIST
+   Builds on the .home design system in home.css, plus the hero
+   and filter row it shares with the clubs list (.c-*, clubs.css).
+   ============================================================ */
+
+/* ---- Location search ---- */
+.home .r-locate svg {
+  width: 14px;
+  height: 14px;
+}
+
+.home .r-locate:disabled,
+.home .c-hero .h-search button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.home .r-place-error {
+  max-width: 520px;
+  margin-top: 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--h-flame-ink);
+}
+
+/* Searching jumps here; leave room for the sticky header */
+.home .r-directory {
+  scroll-margin-top: 64px;
+}
+
+/* ---- Results ---- */
+.home .r-group + .r-group {
+  margin-top: 32px;
+}
+
+.home .r-group .h-week-list-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.home .r-group .h-week-list-head i {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--h-flame-tint);
+  color: var(--h-flame-ink);
+  font-family: var(--h-mono);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home .r-flat {
+  border-top: 2px solid var(--h-text);
+}
+
+.home .r-btn {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home .r-more {
+  width: 100%;
+  margin-top: 24px;
+}
+
+/* Fill the window, so the pins stay beside the list as it scrolls */
+.home .r-results .h-map {
+  height: min(720px, calc(100vh - 120px));
+}
+
+/* The list/map switch is only needed when they can't sit side by side */
+.home .r-view {
+  display: none;
+}
+
+.home .r-view svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---- Keyboard focus ---- */
+.home .r-btn:focus-visible {
+  outline: 2px solid var(--h-blue);
+  outline-offset: 3px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1024px) {
+  .home .r-view {
+    display: flex;
+  }
+
+  .home .r-view button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .home .r-results .h-map {
+    height: 66vh;
+    min-height: 380px;
+  }
+
+  .home .r-results.is-list .h-map,
+  .home .r-results.is-map .r-list {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .home .r-directory .c-results-tools {
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: 10px 16px;
+  }
+}

@@ -1,0 +1,602 @@
+/* ============================================================
+   RUN PAGE
+   Builds on the .home design system in home.css, and shares the
+   club page's hero (.d-*, club-detail.css). The hero carries the
+   hosting club's accent.
+   ============================================================ */
+
+/* ---- Hero ---- */
+.home .rd-club {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin-top: 24px;
+  padding: 8px 18px 8px 8px;
+  border: 1px solid var(--h-line);
+  border-radius: 999px;
+  background: var(--h-surface);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.home .rd-club:hover {
+  border-color: var(--acc);
+  transform: translateY(-1px);
+}
+
+.home .rd-club small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--h-muted);
+}
+
+.home .rd-club > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--h-muted);
+}
+
+.home .rd-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.home .rd-facts > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 18px 12px 14px;
+  border-radius: 14px;
+  background: var(--acc-tint);
+}
+
+.home .rd-facts svg {
+  grid-row: 1 / 3;
+  width: 22px;
+  height: 22px;
+  color: var(--acc-ink);
+}
+
+.home .rd-facts dt {
+  font-size: 0.72rem;
+  color: var(--h-muted);
+}
+
+.home .rd-facts dd {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* The club page's "next run" bib, but with controls inside instead of being
+   one big link, so it stays put on hover */
+.home .rd-bib:hover {
+  transform: none;
+  box-shadow: 8px 8px 0 var(--acc);
+}
+
+.home .rd-bib-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--h-line);
+}
+
+.home .rd-bib-going {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--h-muted);
+}
+
+.home .rd-bib-going strong {
+  color: var(--h-text);
+}
+
+.home .h-avatar-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.62rem;
+}
+
+.home .rd-faces {
+  display: flex;
+}
+
+.home .rd-faces .h-avatar + .h-avatar {
+  margin-left: -6px;
+}
+
+.home .rd-bib-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home .rd-bib-status .d-status svg {
+  width: 17px;
+  height: 17px;
+}
+
+.home .rd-bib .h-btn,
+.home .rd-note .h-btn {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home .rd-bib .h-btn:disabled,
+.home .rd-note .h-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.home .rd-textbtn {
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--h-muted);
+  cursor: pointer;
+}
+
+.home .rd-textbtn:hover {
+  color: var(--h-text);
+  text-decoration: underline;
+}
+
+.home .rd-btn-sm {
+  padding: 8px 16px;
+  font-size: 0.84rem;
+  box-shadow: none;
+}
+
+/* ---- The note offered after answering ---- */
+.home .rd-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--h-soft);
+}
+
+.home .rd-note label {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.home .rd-note textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--h-line);
+  border-radius: 10px;
+  background: var(--h-surface);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.home .rd-note > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+/* ---- Dates ---- */
+.home .rd-dates-section {
+  padding: 64px 0;
+}
+
+.home .rd-dates-head {
+  margin-bottom: 22px;
+}
+
+.home .rd-pager {
+  display: flex;
+  gap: 8px;
+}
+
+.home .rd-pager button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--h-text);
+  border-radius: 50%;
+  background: none;
+  color: var(--h-text);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.home .rd-pager button:hover:not(:disabled) {
+  background: var(--h-text);
+  color: var(--h-bg);
+}
+
+.home .rd-pager button:disabled {
+  border-color: var(--h-line);
+  color: var(--h-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.home .rd-pager svg {
+  width: 18px;
+  height: 18px;
+}
+
+.home .rd-dates {
+  --acc: var(--h-flame);
+  --acc-ink: var(--h-flame-ink);
+  --acc-tint: var(--h-flame-tint);
+}
+
+.home .rd-dates .h-day-name {
+  white-space: nowrap;
+}
+
+.home .rd-dates .h-day .h-mono {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home .rd-dates .h-mono svg {
+  width: 13px;
+  height: 13px;
+}
+
+.home .rd-dates .h-day.is-past:not(.active) {
+  background: var(--h-soft);
+}
+
+.home .rd-dates .h-day.is-past:not(.active) .h-mono {
+  color: var(--h-muted);
+}
+
+.home .rd-day-title {
+  margin-bottom: 14px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home .rd-day {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.home .rd-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  min-height: 220px;
+  padding: 22px;
+  border: 1px solid var(--h-line);
+  border-radius: var(--h-radius);
+  background: var(--h-surface);
+}
+
+.home .rd-panel h3 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.home .rd-quiet {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--h-muted);
+}
+
+.home .rd-quiet a {
+  color: var(--h-text);
+  font-weight: 700;
+  border-bottom: 2px solid var(--h-flame);
+}
+
+.home .rd-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home .rd-answers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border: 2px solid var(--h-line);
+  border-radius: 999px;
+  background: var(--h-surface);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.home .rd-answers button:hover:not(:disabled) {
+  border-color: var(--h-text);
+}
+
+.home .rd-answers button:disabled {
+  cursor: default;
+}
+
+.home .rd-answers svg {
+  width: 15px;
+  height: 15px;
+}
+
+.home .rd-answers .active.is-in {
+  border-color: var(--h-mint-ink);
+  background: var(--h-mint-tint);
+  color: var(--h-mint-ink);
+}
+
+.home .rd-answers .active.is-interested {
+  border-color: var(--h-violet-ink);
+  background: var(--h-violet-tint);
+  color: var(--h-violet-ink);
+}
+
+.home .rd-answers .active.is-cant {
+  border-color: var(--h-muted);
+  background: var(--h-soft);
+}
+
+.home .rd-people p {
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.home .rd-people em {
+  margin-left: 4px;
+  font-style: normal;
+  color: var(--h-muted);
+}
+
+.home .rd-people ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 190px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.home .rd-people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: var(--acc-tint);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* ---- Weather ---- */
+.home .rd-hours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1;
+  list-style: none;
+}
+
+.home .rd-hour {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 190px;
+  padding: 18px 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--h-soft);
+  text-align: center;
+}
+
+.home .rd-hour.is-start {
+  border-color: var(--h-blue);
+  background: var(--h-blue-tint);
+}
+
+.home .rd-hour > i {
+  position: absolute;
+  top: -11px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--h-blue);
+  color: #fff;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.home .rd-hour-icon {
+  font-size: 1.7rem;
+  line-height: 1.3;
+}
+
+.home .rd-hour strong {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home .rd-hour-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.home .rd-hour-extra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  color: var(--h-muted);
+}
+
+.home .rd-hour-extra span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+/* ---- Comments, with the meeting spot alongside ---- */
+.home .rd-talk {
+  padding: 64px 0 80px;
+}
+
+.home .rd-talk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.home .rd-side {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.home .rd-side-title {
+  margin-bottom: 14px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home .rd-spot .h-map {
+  position: relative;
+  top: 0;
+  height: 260px;
+  margin-bottom: 14px;
+}
+
+.home .rd-spot p {
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.home .rd-spot .h-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.home .rd-others .h-runs {
+  border-top: 2px solid var(--h-text);
+}
+
+.home .rd-others .h-runs > li:last-child {
+  border-bottom: none;
+}
+
+.home .rd-others a.h-run:hover {
+  background: var(--h-surface);
+}
+
+/* ---- Keyboard focus ---- */
+.home .rd-club:focus-visible,
+.home .rd-textbtn:focus-visible,
+.home .rd-pager button:focus-visible,
+.home .rd-answers button:focus-visible,
+.home .rd-dates .h-day:focus-visible,
+.home .rd-quiet a:focus-visible,
+.home .rd-bib .h-btn:focus-visible,
+.home .rd-spot .h-btn:focus-visible {
+  outline: 2px solid var(--h-blue);
+  outline-offset: 3px;
+}
+
+.home .rd-note textarea:focus {
+  outline: none;
+  border-color: var(--h-text);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1024px) {
+  /* One column: the meeting spot, then the comments, then other runs */
+  .home .rd-talk-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .home .rd-side {
+    display: contents;
+  }
+
+  .home .rd-spot {
+    order: -1;
+  }
+
+  .home .rd-others {
+    order: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .home .rd-dates-section,
+  .home .rd-talk {
+    padding: 48px 0;
+  }
+
+  .home .rd-dates-head {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .home .rd-dates {
+    grid-auto-columns: 122px;
+    margin-bottom: 26px;
+  }
+
+  .home .rd-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home .rd-panel {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .home .rd-hours {
+    gap: 8px;
+  }
+
+  .home .rd-hour {
+    min-height: 180px;
+    padding: 18px 4px 12px;
+  }
+}

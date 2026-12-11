@@ -7,7 +7,9 @@ export default function Events() {
       title="Events"
       accent="pink"
       icon={<IconCalendar />}
-      headline="Socials, clinics, and special runs are on their way."
+      headline="Socials, clinics,"
+      highlight="and special runs."
+      note="Dates on the way"
       text="Beyond the weekly runs, clubs host plenty more — post-run socials, workshops, holiday runs, and meetups. They’ll all live here."
       features={[
         "Club socials, clinics, and themed runs",

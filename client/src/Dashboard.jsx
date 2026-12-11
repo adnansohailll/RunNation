@@ -1,731 +1,482 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import {
-  IconClock, IconMapPin, IconRoute, IconTerrain, IconUsers, IconArrowRight,
-  IconFilter, IconX, IconLocate, IconList, IconMap,
-} from "./icons.jsx";
-import { cellValue, errorMessage, googleMapsUrl, loadGoogleMaps, WEEKDAYS, haversineMiles, timePeriod } from "./utils.jsx";
-import RunCardHeader from "./RunCardHeader.jsx";
-import banner1 from "./assets/images/banner-1.jpg";
-import banner2 from "./assets/images/banner-2.jpg";
-import banner3 from "./assets/images/banner-3.jpg";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
+import "./home.css";
+import "./clubs.css";
+import "./runs.css";
+import { IconList, IconLocate, IconMap, IconMapPin, IconRoute, IconX } from "./icons.jsx";
+import { errorMessage, haversineMiles, loadGoogleMaps, timePeriod, WEEKDAYS } from "./utils.jsx";
+import { DAYS, DAY_ACCENTS, plural } from "./clubUtils.js";
+import { formatMiles, listOr, minutesOf, PERIODS } from "./runUtils.js";
+import { WEEKDAY_INDEX } from "./runOccurrences.js";
+import RunMap from "./RunMap.jsx";
+import RunRow from "./RunRow.jsx";
 
-/* ---- Banner slides ---- */
-const SLIDES = [banner1, banner2, banner3];
+const PAGE_SIZE = 24;
+const RADIUS_OPTIONS = [1, 2, 5, 10, 25, 50, 100];
+const DEFAULT_RADIUS = 10;
+const GEOCODE_TIMEOUT_MS = 8000;
 
-const CARDS_PER_PAGE = 32;
+/* Only offered once there's a place to measure from */
+const SORTS = [
+  { key: "near", label: "Nearest first" },
+  { key: "far",  label: "Farthest first" },
+  { key: "day",  label: "Day and time" },
+];
 
-/* Default map center: Jersey Shore, NJ — falls back here when no run has
-   coordinates yet (e.g. before the geocode script has been run). */
-const DEFAULT_CENTER = { lat: 40.25, lng: -74.0 };
+const runsWhen = (run, days, period) =>
+  (days.size === 0 || days.has(run.weekday)) &&
+  (period === "all" || timePeriod(run.start_times) === period);
 
-const RADIUS_OPTIONS = [1, 2, 5, 10, 25, 50];
+/* Days from today until a run's next weekday; unknown days sort last. */
+const daysUntil = (run, today) => {
+  const dow = WEEKDAY_INDEX[run.weekday];
+  return dow === undefined ? 7 : (dow - today + 7) % 7;
+};
 
-const escapeHtml = (v) =>
-  String(v ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
+const geocode = async (address) => {
+  const maps = await loadGoogleMaps().catch(() => {
+    throw new Error("Location search isn’t available right now. Please try again later.");
+  });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("That search timed out. Check your connection and try again.")),
+      GEOCODE_TIMEOUT_MS
+    );
+    new maps.Geocoder().geocode({ address }, (results, status) => {
+      clearTimeout(timer);
+      if (status !== "OK" || !results[0]) {
+        reject(new Error(`We couldn’t find “${address}”. Try a city, a ZIP code, or a full address.`));
+        return;
+      }
+      const spot = results[0].geometry.location;
+      resolve({ lat: spot.lat(), lng: spot.lng() });
+    });
+  });
+};
 
-/* Sub-mile distances get a decimal (e.g. "0.6 mi") so nearby runs don't all
-   round down to the same "0 mi"; anything further just rounds to a whole. */
-const formatMiles = (mi) => (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi";
+const locate = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Your browser can’t share your location. Type a place instead."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => reject(new Error("We couldn’t get your location. Type a place instead.")),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+/* Runs under a heading per day, starting with today */
+function DayGroups({ items, today, totals, onHover }) {
+  const groups = [];
+  items.forEach((item) => {
+    const away = daysUntil(item.run, today);
+    if (groups.at(-1)?.away !== away) groups.push({ away, day: item.run.weekday, items: [] });
+    groups.at(-1).items.push(item);
+  });
+  return groups.map((g) => (
+    <div key={g.away} className="r-group">
+      <div className="h-week-list-head">
+        <strong>
+          {g.day || "Day to be announced"}
+          {g.away < 2 && <i>{g.away === 0 ? "Today" : "Tomorrow"}</i>}
+        </strong>
+        <span>{plural(totals.get(g.away), "run")}</span>
+      </div>
+      <ul className="h-runs">
+        {g.items.map(({ run, miles }) => <RunRow key={run.id} run={run} miles={miles} onHover={onHover} />)}
+      </ul>
+    </div>
+  ));
+}
 
 export default function Dashboard() {
-  const [rows, setRows]        = useState([]);
-  const [loading, setLoading]  = useState(true);
-  const [error, setError]      = useState(null);
-  const [activeSlide, setSlide] = useState(0);
-  const [page, setPage]        = useState(1);
-  /* Optional ?day=Thursday&time=AM presets (e.g. from the home page's
-     "See all Thursday runs" link) seed the filters on first load. */
-  const [searchParams] = useSearchParams();
-  const [selectedDays, setSelectedDays] = useState(
-    () => new Set(searchParams.getAll("day").filter((d) => WEEKDAYS.some((w) => w.full === d)))
-  );
-  const [selectedPeriods, setSelectedPeriods] = useState(
-    () => new Set(searchParams.getAll("time").filter((p) => p === "AM" || p === "PM"))
-  ); // "AM" | "PM"
-  const [view, setView]        = useState("list"); // "list" | "map"
-  const [filtersOpen, setFiltersOpen] = useState(() => selectedDays.size > 0 || selectedPeriods.size > 0);
+  const [rows, setRows]       = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState(null);
 
-  /* Radius ("Near") filter state — shared between the list and map views */
-  const [addressInput, setAddressInput] = useState("");
-  const [radiusMiles, setRadiusMiles]   = useState(10);
-  const [centerPoint, setCenterPoint]   = useState(null); // { lat, lng }
-  const [locating, setLocating]         = useState(false);
-  const [geocoding, setGeocoding]       = useState(false);
-  const [radiusError, setRadiusError]   = useState(null);
-  const [distanceSort, setDistanceSort] = useState(null); // null | "asc" | "desc" — only meaningful once centerPoint is set
-
-  /* Map view state */
-  const [mapsApiReady, setMapsApiReady] = useState(false);
-  const [mapsError, setMapsError]       = useState(null);
-  const [mapReady, setMapReady]         = useState(false);
-
-  const mapRef          = useRef(null);
-  const mapObjRef        = useRef(null);
-  const markersRef       = useRef([]);
-  const infoWindowRef    = useRef(null);
-  const centerMarkerRef  = useRef(null);
-  const radiusCircleRef  = useRef(null);
-
-  /* Auto-rotate banner — banner disabled for now, see render below */
-  // useEffect(() => {
-  //   const id = setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 5000);
-  //   return () => clearInterval(id);
-  // }, []);
-
-  /* Fetch runs data */
   useEffect(() => {
     fetch("/api/runs")
       .then((res) => {
         if (!res.ok) return res.json().then((e) => Promise.reject(e.error));
         return res.json();
       })
-      .then((data) => setRows(data.rows))
-      .catch((err) => setError(errorMessage(err, "Failed to load data.")))
+      .then((data) => setRows(data.rows || []))
+      .catch((err) => setError(errorMessage(err, "Failed to load runs.")))
       .finally(() => setLoading(false));
   }, []);
 
-  /* Load the Google Maps API once — needed for the map view and for
-     geocoding addresses typed into the "Near" filter. */
+  /* Day, time, and sort live in the URL, so a filtered list can be shared. The
+     searched place ({ label, lat, lng, radius }) rides in the history entry
+     instead: it survives going to a run and back, but a visitor's own location
+     never ends up in a link. */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { key: locationKey, state: historyState } = useLocation();
+  const near = historyState?.near ?? null;
+
+  const days = useMemo(
+    () => new Set(searchParams.getAll("day").filter((d) => DAYS.some((w) => w.full === d))),
+    [searchParams]
+  );
+  const times  = searchParams.getAll("time");
+  const period = times.length === 1 ? PERIODS.find((p) => p.key === times[0])?.key ?? "all" : "all";
+  const sort   = near ? SORTS.find((s) => s.key === searchParams.get("sort"))?.key ?? "near" : "day";
+
+  /* The place box keeps its own text. Our own updates are always REPLACE;
+     anything else (back button, nav link) came from outside, so the box takes
+     on whatever that entry was searching near. */
+  const [place, setPlace] = useState(near?.label ?? "");
+  const [placeError, setPlaceError] = useState(null);
+  const [finding, setFinding] = useState(null); // null | "address" | "device"
+  const navigationType = useNavigationType();
+  const [prevKey, setPrevKey] = useState(locationKey);
+  if (locationKey !== prevKey) {
+    setPrevKey(locationKey);
+    if (navigationType !== "REPLACE") {
+      setPlace(near?.label ?? "");
+      setPlaceError(null);
+    }
+  }
+
+  const apply = (params, nextNear = near) =>
+    setSearchParams(params, {
+      replace: true,
+      preventScrollReset: true,
+      state: nextNear ? { near: nextNear } : null,
+    });
+
+  /* Starts from the live URL, not this render's copy, so two quick clicks
+     don't undo each other. */
+  const updateParam = (name, values) => {
+    const next = new URLSearchParams(window.location.search);
+    next.delete(name);
+    values.forEach((v) => next.append(name, v));
+    apply(next);
+  };
+
+  const toggleDay = (day) => {
+    const picked = new URLSearchParams(window.location.search).getAll("day");
+    updateParam("day", DAYS.map((d) => d.full).filter((d) => (d === day) !== picked.includes(d)));
+  };
+
+  const clearPlace = () => {
+    setPlace("");
+    setPlaceError(null);
+    const next = new URLSearchParams(searchParams);
+    next.delete("sort");
+    apply(next, null);
+  };
+
+  const clearFilters = () => {
+    setPlace("");
+    setPlaceError(null);
+    apply({}, null);
+  };
+
+  const mountedRef = useRef(true);
   useEffect(() => {
-    loadGoogleMaps()
-      .then(() => setMapsApiReady(true))
-      .catch((err) => setMapsError(err.message));
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
   }, []);
+  const listRef = useRef(null);
 
-  /* Create the map object the first time the map view becomes visible */
-  useEffect(() => {
-    if (view !== "map" || !mapsApiReady || !mapRef.current || mapObjRef.current) return;
-    const maps = window.google.maps;
-    mapObjRef.current = new maps.Map(mapRef.current, {
-      center: DEFAULT_CENTER,
-      zoom: 11,
-    });
-    infoWindowRef.current = new maps.InfoWindow();
-    setMapReady(true);
-  }, [view, mapsApiReady]);
-
-  const toggleDay = (full) => {
-    setSelectedDays((prev) => {
-      const next = new Set(prev);
-      next.has(full) ? next.delete(full) : next.add(full);
-      return next;
-    });
-  };
-
-  const clearDays = () => setSelectedDays(new Set());
-
-  const togglePeriod = (period) => {
-    setSelectedPeriods((prev) => {
-      const next = new Set(prev);
-      next.has(period) ? next.delete(period) : next.add(period);
-      return next;
-    });
-  };
-
-  const clearPeriods = () => setSelectedPeriods(new Set());
-
-  /* "Locate me" — use the browser's geolocation as the radius search centre */
-  const handleLocateMe = () => {
-    if (!navigator.geolocation) {
-      setRadiusError("Geolocation is not supported by your browser.");
-      return;
+  const searchNear = async (kind, label, find) => {
+    setPlaceError(null);
+    setFinding(kind);
+    try {
+      const spot = await find();
+      if (!mountedRef.current) return;
+      setPlace(label);
+      // Read the URL afresh: a filter may have changed while we were waiting
+      apply(new URLSearchParams(window.location.search), { label, ...spot, radius: near?.radius ?? DEFAULT_RADIUS });
+      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      if (mountedRef.current) setPlaceError(err.message);
+    } finally {
+      if (mountedRef.current) setFinding(null);
     }
-    setRadiusError(null);
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCenterPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setAddressInput("My current location");
-        setLocating(false);
-      },
-      (err) => {
-        setRadiusError(`Could not get your location: ${err.message}`);
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   };
 
-  /* Geocode the typed address into the radius search centre */
-  const handleGeocodeSearch = () => {
-    const address = addressInput.trim();
-    if (!address) return;
-    if (!mapsApiReady || !window.google?.maps) {
-      setRadiusError("Map is still loading — try again in a moment.");
-      return;
-    }
-    setRadiusError(null);
-    setGeocoding(true);
-
-    let settled = false;
-    const timeoutId = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      setGeocoding(false);
-      setRadiusError("Search timed out. Please check your connection and try again.");
-    }, 8000);
-
-    const geocoder = new window.google.maps.Geocoder();
-    geocoder.geocode({ address }, (results, status) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeoutId);
-      setGeocoding(false);
-      if (status === "OK" && results[0]) {
-        const loc = results[0].geometry.location;
-        setCenterPoint({ lat: loc.lat(), lng: loc.lng() });
-      } else {
-        setRadiusError("Could not find that address.");
-      }
-    });
+  const submitPlace = (e) => {
+    e.preventDefault();
+    const label = place.trim();
+    if (!label) clearPlace();
+    else if (label !== near?.label) searchNear("address", label, () => geocode(label));
   };
 
-  const clearRadius = () => {
-    setCenterPoint(null);
-    setAddressInput("");
-    setRadiusError(null);
-    setDistanceSort(null);
-  };
-
-  /* Filter rows by selected weekdays, then by AM/PM period */
-  const dayFiltered = useMemo(
-    () => rows.filter((row) => selectedDays.size === 0 || selectedDays.has(row.weekday)),
-    [rows, selectedDays]
+  /* Every run with its distance from the searched place, if there is one */
+  const measured = useMemo(
+    () =>
+      rows.map((run) => ({
+        run,
+        miles:
+          near && run.latitude != null && run.longitude != null
+            ? haversineMiles(near.lat, near.lng, Number(run.latitude), Number(run.longitude))
+            : null,
+      })),
+    [rows, near]
   );
 
-  const periodFiltered = useMemo(
-    () => dayFiltered.filter((row) => {
-      if (selectedPeriods.size === 0) return true;
-      const period = timePeriod(row.start_times);
-      return period !== null && selectedPeriods.has(period);
-    }),
-    [dayFiltered, selectedPeriods]
+  const inRange = useMemo(
+    () => (near ? measured.filter((m) => m.miles !== null && m.miles <= near.radius) : measured),
+    [measured, near]
   );
 
-  const located = useMemo(
-    () => periodFiltered.filter((row) => row.latitude != null && row.longitude != null),
-    [periodFiltered]
-  );
+  const today = new Date().getDay();
+  const results = useMemo(() => {
+    const byDay = (a, b) =>
+      daysUntil(a.run, today) - daysUntil(b.run, today) ||
+      minutesOf(a.run.start_times) - minutesOf(b.run.start_times) ||
+      a.run.id - b.run.id;
+    const compare =
+      sort === "near" ? (a, b) => a.miles - b.miles || byDay(a, b)
+      : sort === "far" ? (a, b) => b.miles - a.miles || byDay(a, b)
+      : byDay;
+    return inRange.filter((m) => runsWhen(m.run, days, period)).sort(compare);
+  }, [inRange, days, period, sort, today]);
 
-  /* Rows within the radius filter (if a centre point is set) — this is what
-     the map plots, and what the list narrows down to as well, so both views
-     always agree on what's showing. */
-  const withinRadius = useMemo(() => {
-    if (!centerPoint) return located;
-    return located.filter(
-      (row) =>
-        haversineMiles(centerPoint.lat, centerPoint.lng, Number(row.latitude), Number(row.longitude)) <=
-        radiusMiles
-    );
-  }, [located, centerPoint, radiusMiles]);
+  const mapRuns = useMemo(() => results.map((m) => m.run), [results]);
 
-  /* Each located row's distance from the search centre, keyed by id — computed
-     once here and reused both for the "N mi away" label on each card and for
-     the asc/desc distance sort below, instead of recomputing per comparison. */
-  const distanceById = useMemo(() => {
-    if (!centerPoint) return null;
-    const map = new Map();
-    for (const row of located) {
-      map.set(row.id, haversineMiles(centerPoint.lat, centerPoint.lng, Number(row.latitude), Number(row.longitude)));
-    }
-    return map;
-  }, [centerPoint, located]);
-
-  const listRows = useMemo(() => {
-    const base = centerPoint ? withinRadius : periodFiltered;
-    if (!centerPoint || !distanceSort || !distanceById) return base;
-    return [...base].sort((a, b) => {
-      const diff = distanceById.get(a.id) - distanceById.get(b.id);
-      return distanceSort === "asc" ? diff : -diff;
+  const dayTotals = useMemo(() => {
+    const totals = new Map();
+    results.forEach((m) => {
+      const away = daysUntil(m.run, today);
+      totals.set(away, (totals.get(away) || 0) + 1);
     });
-  }, [centerPoint, withinRadius, periodFiltered, distanceSort, distanceById]);
+    return totals;
+  }, [results, today]);
 
-  const mapRows = withinRadius;
+  /* Each control's counts reflect the other filters */
+  const countWhen = (d, p) => inRange.filter((m) => runsWhen(m.run, d, p)).length;
 
-  const unlocated     = periodFiltered.length - located.length;
-  const outsideRadius = centerPoint ? located.length - withinRadius.length : 0;
+  /* When nothing is close enough, the closest run that fits the day and time */
+  const closest = useMemo(() => {
+    if (!near || results.length > 0) return null;
+    return measured
+      .filter((m) => m.miles !== null && runsWhen(m.run, days, period))
+      .reduce((best, m) => (!best || m.miles < best.miles ? m : best), null);
+  }, [near, results, measured, days, period]);
+  const widerRadius = closest && RADIUS_OPTIONS.find((r) => r >= closest.miles);
 
-  /* Runs the current view is hiding because of the radius filter — the map
-     always excludes unlocated runs, while the list only does once a centre
-     point narrows it down (see listRows/mapRows above). */
-  const excludedCount = view === "map" ? unlocated + outsideRadius : (centerPoint ? unlocated + outsideRadius : 0);
-
-  /* Reset to page 1 whenever the day, period, or radius filter changes.
-     Adjusting state during render (rather than in an effect) avoids an
-     extra re-render. */
-  const filterKey = `${[...selectedDays].sort().join(",")}|${[...selectedPeriods].sort().join(",")}|${
-    centerPoint ? `${centerPoint.lat},${centerPoint.lng},${radiusMiles},${distanceSort || ""}` : ""
-  }`;
+  /* Start from the top of the list again whenever the filters change */
+  const filterKey = `${searchParams}|${near?.lat},${near?.lng},${near?.radius}`;
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    setPage(1);
+    setLimit(PAGE_SIZE);
   }
+  const visible = results.slice(0, limit);
 
-  /* Pagination (list view) */
-  const totalPages = Math.max(1, Math.ceil(listRows.length / CARDS_PER_PAGE));
-  const safePage   = Math.min(page, totalPages);
-  const pageRows   = listRows.slice((safePage - 1) * CARDS_PER_PAGE, safePage * CARDS_PER_PAGE);
+  const [activeId, setActiveId] = useState(null);
+  const [view, setView] = useState("list"); // small screens show one at a time
 
-  const getPageNums = () => {
-    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
-    const left  = Math.max(2, safePage - 2);
-    const right = Math.min(totalPages - 1, safePage + 2);
-    const nums  = [1];
-    if (left > 2) nums.push("...");
-    for (let i = left; i <= right; i++) nums.push(i);
-    if (right < totalPages - 1) nums.push("...");
-    nums.push(totalPages);
-    return nums;
-  };
+  const clubTotal = useMemo(() => new Set(rows.map((r) => r.club_id).filter(Boolean)).size, [rows]);
+  const todayFull = WEEKDAYS[today].full;
+  const stat = (n) => (loading || error ? "—" : n);
 
-  /* Redraw markers, and the radius centre/circle, whenever they change. The
-     map canvas stays mounted (just hidden) when switching to list view, so
-     trigger a resize when it becomes visible again to fix Google Maps'
-     stale tile layout. */
-  useEffect(() => {
-    if (!mapReady) return;
-    const maps = window.google.maps;
-    const map  = mapObjRef.current;
-
-    if (view === "map") maps.event.trigger(map, "resize");
-
-    markersRef.current.forEach((m) => m.setMap(null));
-    markersRef.current = [];
-
-    if (centerMarkerRef.current) { centerMarkerRef.current.setMap(null); centerMarkerRef.current = null; }
-    if (radiusCircleRef.current)  { radiusCircleRef.current.setMap(null); radiusCircleRef.current = null; }
-
-    const bounds = new maps.LatLngBounds();
-    let hasBounds = false;
-
-    if (centerPoint) {
-      centerMarkerRef.current = new maps.Marker({
-        map,
-        position: centerPoint,
-        icon: {
-          path: maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: "#FF5A1F",
-          fillOpacity: 1,
-          strokeColor: "#ffffff",
-          strokeWeight: 2,
-        },
-        zIndex: 999,
-        title: "Search centre",
-      });
-      radiusCircleRef.current = new maps.Circle({
-        map,
-        center: centerPoint,
-        radius: radiusMiles * 1609.34,
-        strokeColor: "#FF5A1F",
-        strokeOpacity: 0.7,
-        strokeWeight: 2,
-        fillColor: "#FF5A1F",
-        fillOpacity: 0.08,
-      });
-      bounds.union(radiusCircleRef.current.getBounds());
-      hasBounds = true;
-    }
-
-    mapRows.forEach((row) => {
-      const position = { lat: Number(row.latitude), lng: Number(row.longitude) };
-      const marker = new maps.Marker({ map, position, title: row.run_name || row.meetup_location });
-
-      marker.addListener("click", () => {
-        infoWindowRef.current.setContent(`
-          <div class="map-info-window">
-            <strong>${escapeHtml(row.run_name || row.meetup_location)}</strong>
-            ${row.run_name ? `<div>${escapeHtml(row.meetup_location)}</div>` : ""}
-            ${row.address_intersection ? `<div>${escapeHtml(row.address_intersection)}</div>` : ""}
-            <div>${escapeHtml(row.weekday)} · ${escapeHtml(row.start_times)}</div>
-            <a href="/run/${encodeURIComponent(row.id)}">View details →</a>
-          </div>
-        `);
-        infoWindowRef.current.open({ map, anchor: marker });
-      });
-
-      markersRef.current.push(marker);
-      bounds.extend(position);
-      hasBounds = true;
-    });
-
-    if (!hasBounds) return;
-
-    if (!centerPoint && mapRows.length === 1) {
-      map.setCenter(bounds.getCenter());
-      map.setZoom(13);
-    } else {
-      map.fitBounds(bounds);
-    }
-  }, [mapRows, centerPoint, radiusMiles, mapReady, view]);
+  const filtered = Boolean(near) || days.size > 0 || period !== "all";
+  const summary = [
+    near && `within ${near.radius} mi of ${near.mine ? "you" : near.label}`,
+    days.size > 0 && `on ${listOr(DAYS.filter((d) => days.has(d.full)).map((d) => (days.size > 2 ? d.short : d.full)))}`,
+    period !== "all" && `in the ${PERIODS.find((p) => p.key === period).label.toLowerCase()}`,
+  ].filter(Boolean).join(" ");
 
   return (
-    <>
-      {/* ====== BANNER (disabled for now — taking up too much space) ======
-      <div className="banner" aria-hidden="true">
-        {SLIDES.map((src, i) => (
-          <div
-            key={i}
-            className={`banner-slide ${i === activeSlide ? "active" : ""}`}
-            style={{ backgroundImage: `url(${src})` }}
-          />
-        ))}
-      </div>
-      ============================================================ */}
+    <main className="home">
+      <section className="h-hero c-hero">
+        <div className="h-wrap c-hero-inner">
+          <div>
+            <p className="h-eyebrow">Weekly runs</p>
+            <h1 className="h-h1">
+              Find a run
+              <br />
+              <span className="h-grad">around the corner.</span>
+            </h1>
 
-      {/* ====== MAIN ====== */}
-      <main className="main">
-        <div className="container">
-          <div className="section-header">
-            <h2 className="section-title">Runs</h2>
-            {!loading && !error && (
-              <span className="badge">
-                {view === "map" ? `${mapRows.length} on map` : `${listRows.length} runs`}
-              </span>
-            )}
-            {!loading && !error && excludedCount > 0 && (
-              <span className="badge badge-muted">
-                {excludedCount} run{excludedCount === 1 ? "" : "s"} outside the selected radius
-              </span>
-            )}
-            {!loading && !error && rows.length > 0 && (
-              <div className="section-header-actions">
-                <button
-                  type="button"
-                  className={`filters-toggle-btn${filtersOpen ? " active" : ""}`}
-                  onClick={() => setFiltersOpen((o) => !o)}
-                  aria-expanded={filtersOpen}
-                  aria-label={filtersOpen ? "Hide filters" : "Show filters"}
-                >
-                  <IconFilter />
+            <form className="h-search" role="search" onSubmit={submitPlace}>
+              <IconMapPin />
+              <label htmlFor="r-place-input" className="h-sr">Find runs near a place</label>
+              <input
+                id="r-place-input"
+                type="text"
+                enterKeyHint="search"
+                autoComplete="off"
+                placeholder="City, ZIP, or address"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+              />
+              {(place || near) && (
+                <button type="button" className="c-search-clear" aria-label="Clear location" onClick={clearPlace}>
+                  <IconX />
                 </button>
+              )}
+              <button type="submit" disabled={finding !== null}>
+                {finding === "address" ? "Finding…" : "Find runs"}
+              </button>
+            </form>
 
-                <div className="view-toggle" role="group" aria-label="Switch view">
-                  <button
-                    type="button"
-                    className={`view-toggle-btn${view === "list" ? " active" : ""}`}
-                    onClick={() => setView("list")}
-                    aria-pressed={view === "list"}
-                  >
-                    <IconList />
-                    List
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-toggle-btn${view === "map" ? " active" : ""}`}
-                    onClick={() => setView("map")}
-                    aria-pressed={view === "map"}
-                  >
-                    <IconMap />
-                    Map
-                  </button>
-                </div>
-              </div>
-            )}
+            <div className="h-popular">
+              <button
+                type="button"
+                className={`h-pill c-pill r-locate${near?.mine ? " active" : ""}`}
+                disabled={finding !== null}
+                onClick={() =>
+                  searchNear("device", "My location", async () => ({ ...(await locate()), mine: true }))
+                }
+              >
+                <IconLocate /> {finding === "device" ? "Finding you…" : "Use my location"}
+              </button>
+            </div>
+            {placeError && <p className="r-place-error" role="alert">{placeError}</p>}
           </div>
 
-          {!loading && !error && rows.length > 0 && (
-            <div className={`filters-panel${filtersOpen ? " open" : ""}`}>
-              <div className="filters-panel-inner">
-                <div className="day-filter">
-                  <span className="day-filter-label">
-                    <IconFilter />
-                    Day
-                  </span>
-                  <div className="day-chip-row">
-                    <button
-                      className={`day-chip${selectedDays.size === 0 ? " active" : ""}`}
-                      onClick={clearDays}
-                    >
-                      All
-                    </button>
-                    {WEEKDAYS.map(({ full, short }) => (
-                      <button
-                        key={full}
-                        className={`day-chip${selectedDays.has(full) ? " active" : ""}`}
-                        onClick={() => toggleDay(full)}
-                        aria-pressed={selectedDays.has(full)}
-                      >
-                        {short}
-                      </button>
-                    ))}
-                  </div>
-                  {selectedDays.size > 0 && (
-                    <button className="day-filter-clear" onClick={clearDays}>
-                      <IconX />
-                      Clear
-                    </button>
-                  )}
-                </div>
+          <dl className="h-stats c-stats">
+            <div><dt>weekly runs</dt><dd>{stat(rows.length)}</dd></div>
+            <div><dt>run clubs</dt><dd>{stat(clubTotal)}</dd></div>
+            <div><dt>today</dt><dd>{stat(rows.filter((r) => r.weekday === todayFull).length)}</dd></div>
+          </dl>
+        </div>
+      </section>
 
-                <div className="day-filter">
-                  <span className="day-filter-label">
-                    <IconClock />
-                    Time
-                  </span>
-                  <div className="day-chip-row">
-                    <button
-                      className={`day-chip${selectedPeriods.size === 0 ? " active" : ""}`}
-                      onClick={clearPeriods}
-                    >
-                      All
-                    </button>
-                    {["AM", "PM"].map((period) => (
-                      <button
-                        key={period}
-                        className={`day-chip${selectedPeriods.has(period) ? " active" : ""}`}
-                        onClick={() => togglePeriod(period)}
-                        aria-pressed={selectedPeriods.has(period)}
-                      >
-                        {period}
-                      </button>
-                    ))}
-                  </div>
-                  {selectedPeriods.size > 0 && (
-                    <button className="day-filter-clear" onClick={clearPeriods}>
-                      <IconX />
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                <div className="day-filter radius-filter">
-                  <span className="day-filter-label">
-                    <IconMapPin />
-                    Near
-                  </span>
-                  <div className="radius-controls">
-                    <div className="radius-input-wrap">
-                      <input
-                        type="text"
-                        className="radius-address-input"
-                        placeholder="Enter an address…"
-                        value={addressInput}
-                        onChange={(e) => setAddressInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleGeocodeSearch()}
-                      />
-                      <button
-                        type="button"
-                        className="locate-btn"
-                        onClick={handleLocateMe}
-                        disabled={locating}
-                        aria-label="Use my current location"
-                      >
-                        <IconLocate />
-                        <span>{locating ? "Locating…" : "Locate me"}</span>
-                        <span className="tooltip-bubble" role="tooltip">
-                          Use your device's location
-                        </span>
-                      </button>
-                    </div>
-                    <select
-                      className="radius-select"
-                      value={radiusMiles}
-                      onChange={(e) => setRadiusMiles(Number(e.target.value))}
-                      aria-label="Search radius"
-                    >
-                      {RADIUS_OPTIONS.map((mi) => (
-                        <option key={mi} value={mi}>{mi} mi</option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="radius-search-btn"
-                      onClick={handleGeocodeSearch}
-                      disabled={geocoding || !addressInput.trim()}
-                    >
-                      {geocoding ? "Searching…" : "Search"}
-                    </button>
-
-                    <div
-                      className="sort-toggle"
-                      role="group"
-                      aria-label="Sort by distance"
-                      title={centerPoint ? undefined : "Add a location above to sort by distance"}
-                    >
-                      <button
-                        type="button"
-                        className={`sort-toggle-btn${distanceSort === "asc" ? " active" : ""}`}
-                        onClick={() => setDistanceSort((s) => (s === "asc" ? null : "asc"))}
-                        disabled={!centerPoint}
-                        aria-pressed={distanceSort === "asc"}
-                      >
-                        Nearest first
-                      </button>
-                      <button
-                        type="button"
-                        className={`sort-toggle-btn${distanceSort === "desc" ? " active" : ""}`}
-                        onClick={() => setDistanceSort((s) => (s === "desc" ? null : "desc"))}
-                        disabled={!centerPoint}
-                        aria-pressed={distanceSort === "desc"}
-                      >
-                        Farthest first
-                      </button>
-                    </div>
-                  </div>
-                  {centerPoint && (
-                    <button className="day-filter-clear" onClick={clearRadius}>
-                      <IconX />
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                {radiusError && (
-                  <div className="error-box">
-                    <strong>Error:</strong> {radiusError}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {loading && (
-            <p className="status-text loading">Loading data…</p>
-          )}
-
-          {error && (
-            <div className="error-box">
-              <strong>Error:</strong> {error}
-            </div>
-          )}
-
-          {!loading && !error && rows.length === 0 && (
-            <p className="status-text">No records found in run_metadata.</p>
-          )}
-
-          {!loading && !error && rows.length > 0 && (
+      <section ref={listRef} className="h-section c-directory r-directory">
+        <div className="h-wrap">
+          {error ? (
+            <div className="h-error" role="alert">{error}</div>
+          ) : (
             <>
-              {/* ====== LIST VIEW ====== */}
-              <div style={{ display: view === "list" ? "block" : "none" }}>
-                {listRows.length === 0 ? (
-                  <p className="status-text">No runs match your filters.</p>
-                ) : (
-                  <div className="cards-grid">
-                    {pageRows.map((row, idx) => (
-                      <div key={idx} className="run-card">
-                        <RunCardHeader run={row} />
-
-                        <div className="card-main">
-                          <div className="card-info">
-                            <h3 className="card-title">{cellValue(row.meetup_location)}</h3>
-                            {row.club_name && (
-                              <Link to={`/club/${row.club_id}`} className="card-subtitle card-map-link">
-                                {row.club_logo_url ? (
-                                  <img className="card-subtitle-club-logo" src={row.club_logo_url} alt="" />
-                                ) : (
-                                  <IconUsers />
-                                )}
-                                <span>{row.club_name}</span>
-                              </Link>
-                            )}
-                            {centerPoint && distanceById?.has(row.id) && (
-                              <p className="card-distance-away">
-                                {formatMiles(distanceById.get(row.id))} away
-                              </p>
-                            )}
-                            {row.address_intersection && (
-                              <a
-                                className="card-subtitle card-map-link"
-                                href={googleMapsUrl(row)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <IconMapPin />
-                                <span>{row.address_intersection}</span>
-                              </a>
-                            )}
-                          </div>
-
-                          <div className="card-vdivider" />
-
-                          <div className="card-stats">
-                            <div className="stat-row">
-                              <span className="stat-icon"><IconRoute /></span>
-                              <span className="stat-text">
-                                <span className="stat-label">Distance</span>
-                                <span className="stat-value">{cellValue(row.average_distance)}</span>
-                              </span>
-                            </div>
-                            <div className="stat-row">
-                              <span className="stat-icon"><IconTerrain /></span>
-                              <span className="stat-text">
-                                <span className="stat-label">Terrain</span>
-                                <span className="stat-value">{cellValue(row.terrain)}</span>
-                              </span>
-                            </div>
-                            <div className="stat-row">
-                              <span className="stat-icon"><IconUsers /></span>
-                              <span className="stat-text">
-                                <span className="stat-label">Pace Groups</span>
-                                <span className="stat-value">{cellValue(row.pace_groups)}</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          <Link to={`/run/${row.id}`} className="card-details-btn">
-                            Details
-                            <IconArrowRight />
-                          </Link>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {totalPages > 1 && (
-                  <div className="pagination">
+              <div className="c-filter-head">
+                <h2 className="c-filter-title">When can you run?</h2>
+                <div className="h-tabs" role="group" aria-label="Time of day">
+                  {PERIODS.map((p) => (
                     <button
-                      className="page-btn"
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={safePage === 1}
+                      key={p.key}
+                      type="button"
+                      className={period === p.key ? "active" : ""}
+                      aria-pressed={period === p.key}
+                      onClick={() => updateParam("time", p.key === "all" ? [] : [p.key])}
                     >
-                      ← Prev
+                      {p.label} <em>{loading ? "–" : countWhen(days, p.key)}</em>
                     </button>
-
-                    {getPageNums().map((n, i) =>
-                      n === "..." ? (
-                        <span key={`e${i}`} className="page-ellipsis">…</span>
-                      ) : (
-                        <button
-                          key={n}
-                          className={`page-btn${n === safePage ? " active" : ""}`}
-                          onClick={() => setPage(n)}
-                        >
-                          {n}
-                        </button>
-                      )
-                    )}
-
-                    <button
-                      className="page-btn"
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={safePage === totalPages}
-                    >
-                      Next →
-                    </button>
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
 
-              {/* ====== MAP VIEW ====== */}
-              <div style={{ display: view === "map" ? "block" : "none" }}>
-                {mapsError && (
-                  <div className="error-box">
-                    <strong>Map failed to load:</strong> {mapsError}
-                  </div>
-                )}
+              <div className="h-days" role="group" aria-label="Days of the week (pick any)">
+                {DAYS.map((d, i) => {
+                  const count = countWhen(new Set([d.full]), period);
+                  const on = days.has(d.full);
+                  return (
+                    <button
+                      key={d.full}
+                      type="button"
+                      className={`h-day acc-${DAY_ACCENTS[i]}${on ? " active" : ""}${!loading && count === 0 ? " empty" : ""}`}
+                      aria-pressed={on}
+                      onClick={() => toggleDay(d.full)}
+                    >
+                      <span className="h-day-name">
+                        {d.short}
+                        {d.full === todayFull && <i>Today</i>}
+                      </span>
+                      <span className="h-mono">{loading ? "…" : plural(count, "run")}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                <div className="map-canvas" ref={mapRef} />
+              <div className="c-results-head">
+                <p className="c-results-count" role="status">
+                  <strong>{loading ? "Loading runs…" : plural(results.length, "run")}</strong>
+                  {!loading && summary && <span> {summary}</span>}
+                </p>
+                <div className="c-results-tools">
+                  {filtered && (
+                    <button type="button" className="c-clear" onClick={clearFilters}>
+                      <IconX /> Clear filters
+                    </button>
+                  )}
+                  {near && (
+                    <>
+                      <label className="c-sort">
+                        <span>Within</span>
+                        <select
+                          value={near.radius}
+                          onChange={(e) => apply(searchParams, { ...near, radius: Number(e.target.value) })}
+                        >
+                          {RADIUS_OPTIONS.map((mi) => <option key={mi} value={mi}>{mi} mi</option>)}
+                        </select>
+                      </label>
+                      <label className="c-sort">
+                        <span>Sort</span>
+                        <select
+                          value={sort}
+                          onChange={(e) => updateParam("sort", e.target.value === "near" ? [] : [e.target.value])}
+                        >
+                          {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                        </select>
+                      </label>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="h-tabs r-view" role="group" aria-label="Show runs as">
+                <button type="button" className={view === "list" ? "active" : ""} aria-pressed={view === "list"} onClick={() => setView("list")}>
+                  <IconList /> List
+                </button>
+                <button type="button" className={view === "map" ? "active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}>
+                  <IconMap /> Map
+                </button>
+              </div>
+
+              <div className={`h-week-grid r-results is-${view}`}>
+                <div className="r-list">
+                  {loading ? (
+                    <ul className="h-runs">
+                      {[0, 1, 2, 3, 4, 5].map((i) => <li key={i} className="h-run h-skel" />)}
+                    </ul>
+                  ) : results.length === 0 ? (
+                    <div className="h-empty c-empty">
+                      <IconRoute />
+                      {closest ? (
+                        <>
+                          <p>Nothing that close. The nearest run that fits is {formatMiles(closest.miles)} away.</p>
+                          {widerRadius && (
+                            <button type="button" className="h-btn h-btn-line r-btn" onClick={() => apply(searchParams, { ...near, radius: widerRadius })}>
+                              Look within {widerRadius} mi
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <p>{filtered ? "No runs match those filters. Try another day or time." : "No runs to show yet."}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {sort === "day" ? (
+                        <DayGroups items={visible} today={today} totals={dayTotals} onHover={setActiveId} />
+                      ) : (
+                        <ul className="h-runs r-flat">
+                          {visible.map(({ run, miles }) => (
+                            <RunRow key={run.id} run={run} miles={miles} showDay onHover={setActiveId} />
+                          ))}
+                        </ul>
+                      )}
+                      {results.length > limit && (
+                        <button type="button" className="h-btn h-btn-line r-btn r-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+                          Show {plural(Math.min(PAGE_SIZE, results.length - limit), "more run", "more runs")}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+                <RunMap runs={mapRuns} activeId={activeId} center={near} radiusMiles={near?.radius} />
               </div>
             </>
           )}
         </div>
-      </main>
-    </>
+      </section>
+    </main>
   );
 }

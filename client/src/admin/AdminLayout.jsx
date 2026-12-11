@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import ClubDashboard from "./ClubDashboard.jsx";
+import "../home.css";
 import "./admin.css";
 
 // /admin's index route: super admins land on the Clubs tab; club
@@ -13,34 +14,26 @@ export function AdminIndex() {
 
 export default function AdminLayout() {
   const { user } = useAuth();
-
-  if (user?.role !== "super_admin") {
-    return (
-      <div className="container admin-wrap">
-        <div className="section-header">
-          <h1 className="section-title">My Club</h1>
-        </div>
-        <ClubDashboard />
-      </div>
-    );
-  }
+  const isSuperAdmin = user?.role === "super_admin";
 
   return (
-    <div className="container admin-wrap">
-      <div className="section-header">
-        <h1 className="section-title">Admin</h1>
+    <main className="home adm">
+      <div className="h-wrap">
+        <header className="adm-head">
+          <div>
+            <p className="h-eyebrow">{isSuperAdmin ? "Super admin" : "Club admin"}</p>
+            <h1 className="h-h2">{isSuperAdmin ? "Admin" : "My club"}</h1>
+          </div>
+          {isSuperAdmin && (
+            <nav className="adm-nav" aria-label="Admin sections">
+              <NavLink to="clubs">Clubs</NavLink>
+              <NavLink to="users">Users</NavLink>
+            </nav>
+          )}
+        </header>
+
+        {isSuperAdmin ? <Outlet /> : <ClubDashboard />}
       </div>
-
-      <nav className="admin-tabs">
-        <NavLink to="clubs" className={({ isActive }) => `admin-tab${isActive ? " active" : ""}`}>
-          Clubs
-        </NavLink>
-        <NavLink to="users" className={({ isActive }) => `admin-tab${isActive ? " active" : ""}`}>
-          Users
-        </NavLink>
-      </nav>
-
-      <Outlet />
-    </div>
+    </main>
   );
 }

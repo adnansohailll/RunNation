@@ -13,6 +13,7 @@ import Events from './Events.jsx'
 import Instructors from './Instructors.jsx'
 import Shop from './Shop.jsx'
 import Exchange from './Exchange.jsx'
+import NotFound from './NotFound.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { ToastProvider } from './toast/ToastProvider.jsx'
 import RequireRole from './auth/RequireRole.jsx'
@@ -52,6 +53,7 @@ createRoot(document.getElementById('root')).render(
                   <Route path="users" element={<AdminUsers />} />
                 </Route>
               </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </AuthProvider>

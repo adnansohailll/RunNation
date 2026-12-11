@@ -1,0 +1,231 @@
+/* ============================================================
+   CLUBS DIRECTORY
+   Builds on the .home design system in home.css (hero, search,
+   tabs, day tiles, club cards); only page-specific pieces here.
+   ============================================================ */
+
+/* ---- Hero: shorter than the landing page, stats on the right ---- */
+.home .c-hero {
+  padding: 64px 0 56px;
+}
+
+.home .c-hero-inner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 48px;
+}
+
+.home .c-hero-inner > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.home .c-hero .h-h1 {
+  font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+}
+
+.home .c-hero .h-search {
+  min-height: 54px;
+}
+
+.home .h-search .c-search-clear {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: transparent;
+  color: var(--h-muted);
+}
+
+.home .c-search-clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home .c-pill {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home .c-pill.active {
+  background: var(--h-text);
+  border-color: var(--h-text);
+  color: var(--h-bg);
+}
+
+.home .c-pill.active em {
+  color: inherit;
+}
+
+.home .c-stats {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+/* ---- Filters ---- */
+.home .c-directory {
+  padding-top: 48px;
+}
+
+.home .c-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.home .c-filter-head .h-tabs {
+  margin-bottom: 0;
+}
+
+.home .c-filter-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* ---- Results ---- */
+.home .c-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  margin-bottom: 18px;
+}
+
+.home .c-results-count {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--h-muted);
+  font-size: 0.95rem;
+}
+
+.home .c-results-count strong {
+  color: var(--h-text);
+  font-weight: 800;
+}
+
+.home .c-results-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.home .c-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--h-flame-ink);
+  cursor: pointer;
+}
+
+.home .c-clear:hover {
+  text-decoration: underline;
+}
+
+.home .c-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.home .c-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--h-muted);
+}
+
+.home .c-sort select {
+  padding: 7px 10px;
+  border: 1px solid var(--h-line);
+  border-radius: 10px;
+  background: var(--h-surface);
+  color: var(--h-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home .c-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* Days being filtered on stand out in each card's week */
+.home .h-dots span.hit {
+  background: #F0501A;
+  border-color: #F0501A;
+  color: #fff;
+}
+
+.home .c-empty {
+  border: 1px dashed var(--h-line);
+  border-radius: var(--h-radius);
+}
+
+/* ---- Keyboard focus ---- */
+.home .c-pill:focus-visible,
+.home .c-clear:focus-visible,
+.home .c-sort select:focus-visible,
+.home .c-search-clear:focus-visible,
+.home .c-directory .h-day:focus-visible,
+.home .c-directory .h-tabs button:focus-visible,
+.home .c-grid .h-fresh-card:focus-visible {
+  outline: 2px solid var(--h-blue);
+  outline-offset: 2px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1024px) {
+  .home .c-hero-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 36px;
+  }
+
+  .home .c-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home .c-hero {
+    padding: 44px 0 40px;
+  }
+
+  .home .c-directory {
+    padding-top: 36px;
+  }
+
+  .home .c-filter-head,
+  .home .c-results-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .home .c-results-tools {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+
+  .home .c-grid {
+    grid-template-columns: 1fr;
+  }
+}

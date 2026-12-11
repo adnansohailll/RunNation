@@ -1,57 +1,54 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth, authFetch } from "../auth/useAuth.js";
-import { IconArrowLeft } from "../icons.jsx";
-import RunsTable from "./RunsTable.jsx";
-import "../auth/auth.css";
-import "./admin.css";
+import { IconArrowLeft, IconArrowRight } from "../icons.jsx";
+import { ClubAvatar } from "../ClubCard.jsx";
+import ClubManager from "./ClubManager.jsx";
 
-// /admin/clubs/:id/runs — one club's runs, for super admins.
+// /admin/clubs/:id/runs — manage one club, for super admins. ?tab=requests
+// opens on its join requests.
 export default function ClubRuns() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { token } = useAuth();
   const [club, setClub] = useState(null);
-  const [runs, setRuns] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const load = useCallback(() => {
-    Promise.all([
-      authFetch(`/api/clubs/${id}`, token),
-      authFetch(`/api/clubs/${id}/runs`, token),
-    ])
-      .then(([clubData, runsData]) => {
-        setClub(clubData.club);
-        setRuns(runsData.runs);
+  useEffect(() => {
+    let cancelled = false;
+    authFetch(`/api/clubs/${id}`, token)
+      .then((data) => {
+        if (cancelled) return;
+        setClub(data.club);
         setError(null);
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => !cancelled && setError(err.message));
+    return () => { cancelled = true; };
   }, [id, token]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
   return (
-    <div>
-      <Link to="/admin/clubs" className="admin-back-link">
+    <>
+      <Link to="/admin/clubs" className="adm-back">
         <IconArrowLeft /> All clubs
       </Link>
 
-      {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && <div className="h-error adm-error" role="alert">{error}</div>}
+      {!club && !error && <p className="adm-note" role="status">Loading club…</p>}
 
-      {loading ? (
-        <p className="status-text loading">Loading runs…</p>
-      ) : club && (
+      {club && (
         <>
-          <div className="admin-toolbar">
-            <h2 className="section-title" style={{ fontSize: "1.05rem" }}>{club.name} runs</h2>
-            <span className="badge">{runs.length} run{runs.length === 1 ? "" : "s"}</span>
+          <div className="adm-club">
+            <ClubAvatar id={club.id} name={club.name} logo={club.logo_url} size="lg" />
+            <h2>{club.name}</h2>
+            <Link to={`/club/${club.id}`} className="h-textlink">View public page <IconArrowRight /></Link>
           </div>
-          <RunsTable clubId={club.id} runs={runs} onChanged={load} />
+          <ClubManager
+            key={club.id}
+            club={club}
+            initialTab={searchParams.get("tab") === "requests" ? "requests" : "runs"}
+          />
         </>
       )}
-    </div>
+    </>
   );
 }

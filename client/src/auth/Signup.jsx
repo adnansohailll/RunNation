@@ -1,12 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth.js";
-import { IconUser, IconMail, IconPhone, IconLock } from "../icons.jsx";
-import authBg from "../assets/images/login-page-bg.jpg";
-import "./auth.css";
+import { IconCheckCircle, IconMail, IconPhone, IconUser } from "../icons.jsx";
+import AuthLayout from "./AuthLayout.jsx";
+import RaceBib from "../RaceBib.jsx";
+import { AuthError, AuthField, PasswordField, ResendActivation } from "./AuthFields.jsx";
+
+/* Shown as a live checklist. Together these match the field's `pattern`
+   below and the server's check in routes/auth.js. */
+const PASSWORD_RULES = [
+  { label: "8+ characters",     test: (p) => p.length >= 8 },
+  { label: "Uppercase letter",  test: (p) => /[A-Z]/.test(p) },
+  { label: "Number",            test: (p) => /\d/.test(p) },
+  { label: "Special character", test: (p) => /[^A-Za-z0-9]/.test(p) },
+];
 
 export default function Signup() {
-  const { signup, resendActivation } = useAuth();
+  const { signup } = useAuth();
+  const location = useLocation();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -14,7 +25,6 @@ export default function Signup() {
   // for a "check your email" confirmation instead of navigating away,
   // since the account isn't usable until the activation link is clicked.
   const [confirmedEmail, setConfirmedEmail] = useState(null);
-  const [resendState, setResendState] = useState("idle"); // idle | sending | sent
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -29,6 +39,7 @@ export default function Signup() {
     try {
       const data = await signup(form);
       setConfirmedEmail(data.email);
+      window.scrollTo({ top: 0, behavior: "instant" });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -36,152 +47,122 @@ export default function Signup() {
     }
   };
 
-  const handleResend = async () => {
-    setResendState("sending");
-    try {
-      await resendActivation(confirmedEmail);
-    } finally {
-      setResendState("sent");
-    }
-  };
-
   if (confirmedEmail) {
     return (
-      <div className="auth-page" style={{ backgroundImage: `url(${authBg})` }}>
-        <div className="auth-page-overlay" />
-        <div className="container auth-wrap">
-          <div className="auth-card">
-            <h1 className="auth-title">Check your email</h1>
-            <p className="auth-subtitle">
-              We sent an activation link to <strong>{confirmedEmail}</strong>. Click it to activate your account, then log in.
-            </p>
-
-            <p className="auth-switch">
-              Didn't get it?{" "}
-              {resendState === "sent" ? (
-                "Sent again — check your inbox."
-              ) : (
-                <button type="button" className="auth-link-btn" onClick={handleResend} disabled={resendState === "sending"}>
-                  {resendState === "sending" ? "Sending…" : "Resend the email"}
-                </button>
-              )}
-            </p>
-
-            <p className="auth-switch">
-              <Link to="/login">Back to log in</Link>
-            </p>
-          </div>
-        </div>
-      </div>
+      <AuthLayout
+        eyebrow="One last step"
+        title="Almost at"
+        highlight="the start line."
+        bib={<RaceBib name={form.name} note="Waiting for activation" />}
+      >
+        <span className="a-badge acc-blue"><IconMail /></span>
+        <h2 className="a-title">Check your email</h2>
+        <p className="a-subtitle">
+          We sent an activation link to <strong>{confirmedEmail}</strong>. Click it to activate your
+          account and you’re in. The link works for 24 hours.
+        </p>
+        <Link to="/login" state={location.state} className="h-btn h-btn-primary a-submit">Back to log in</Link>
+        <p className="a-switch">
+          Didn’t get it? <ResendActivation email={confirmedEmail} label="Resend the email" />
+        </p>
+      </AuthLayout>
     );
   }
 
+  const mismatch = form.confirmPassword !== "" && form.confirmPassword !== form.password;
+
   return (
-    <div className="auth-page" style={{ backgroundImage: `url(${authBg})` }}>
-      <div className="auth-page-overlay" />
-      <div className="container auth-wrap">
-        <div className="auth-card">
-          <h1 className="auth-title">Create an account</h1>
-          <p className="auth-subtitle">Sign up to join runs and follow your favorite clubs.</p>
+    <AuthLayout
+      eyebrow="Join RunNation"
+      title="Grab your bib."
+      highlight="Meet your crew."
+      lede="One free account to join clubs, RSVP for runs, and share photos and voice notes."
+      bib={<RaceBib name={form.name} fallback="YOU" note="Ready for the first run" />}
+    >
+      <h2 className="a-title">Create an account</h2>
+      <p className="a-subtitle">
+        Already have one? <Link to="/login" state={location.state}>Log in</Link>
+      </p>
 
-          {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
-
-          <form onSubmit={handleSubmit}>
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="signup-name">Name</label>
-              <div className="auth-input-wrap">
-                <IconUser />
-                <input
-                  id="signup-name"
-                  type="text"
-                  className="auth-input"
-                  value={form.name}
-                  onChange={update("name")}
-                  required
-                  autoComplete="name"
-                />
-              </div>
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="signup-email">Email</label>
-              <div className="auth-input-wrap">
-                <IconMail />
-                <input
-                  id="signup-email"
-                  type="email"
-                  className="auth-input"
-                  value={form.email}
-                  onChange={update("email")}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="signup-phone">Phone (optional)</label>
-              <div className="auth-input-wrap">
-                <IconPhone />
-                <input
-                  id="signup-phone"
-                  type="tel"
-                  className="auth-input"
-                  value={form.phone}
-                  onChange={update("phone")}
-                  autoComplete="tel"
-                />
-              </div>
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="signup-password">Password</label>
-              <div className="auth-input-wrap">
-                <IconLock />
-                <input
-                  id="signup-password"
-                  type="password"
-                  className="auth-input"
-                  value={form.password}
-                  onChange={update("password")}
-                  required
-                  minLength={8}
-                  pattern="(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
-                  title="At least 8 characters, including one uppercase letter, one number, and one special character"
-                  autoComplete="new-password"
-                />
-              </div>
-              <p className="auth-field-hint">
-                At least 8 characters, with one uppercase letter, one number, and one special character.
-              </p>
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="signup-confirm-password">Confirm password</label>
-              <div className="auth-input-wrap">
-                <IconLock />
-                <input
-                  id="signup-confirm-password"
-                  type="password"
-                  className="auth-input"
-                  value={form.confirmPassword}
-                  onChange={update("confirmPassword")}
-                  required
-                  autoComplete="new-password"
-                />
-              </div>
-            </div>
-
-            <button type="submit" className="auth-submit" disabled={submitting}>
-              {submitting ? "Signing up…" : "Sign up"}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            Already have an account? <Link to="/login">Log in</Link>
-          </p>
+      <form onSubmit={handleSubmit}>
+        <div className="a-row">
+          <AuthField
+            id="signup-name"
+            label="Name"
+            icon={<IconUser />}
+            type="text"
+            value={form.name}
+            onChange={update("name")}
+            required
+            autoComplete="name"
+          />
+          <AuthField
+            id="signup-phone"
+            label="Phone"
+            optional
+            icon={<IconPhone />}
+            type="tel"
+            value={form.phone}
+            onChange={update("phone")}
+            autoComplete="tel"
+          />
         </div>
-      </div>
-    </div>
+
+        <AuthField
+          id="signup-email"
+          label="Email"
+          icon={<IconMail />}
+          type="email"
+          value={form.email}
+          onChange={update("email")}
+          required
+          autoComplete="email"
+        />
+
+        <PasswordField
+          id="signup-password"
+          label="Password"
+          value={form.password}
+          onChange={update("password")}
+          required
+          minLength={8}
+          pattern="(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
+          title="At least 8 characters, including one uppercase letter, one number, and one special character"
+          autoComplete="new-password"
+          aria-describedby="signup-password-rules"
+        >
+          <ul className="a-rules" id="signup-password-rules">
+            {PASSWORD_RULES.map((r) => {
+              const met = r.test(form.password);
+              return (
+                <li key={r.label} className={met ? "met" : ""}>
+                  <IconCheckCircle /> {r.label}
+                  {met && <span className="h-sr"> (done)</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </PasswordField>
+
+        <PasswordField
+          id="signup-confirm-password"
+          label="Confirm password"
+          value={form.confirmPassword}
+          onChange={update("confirmPassword")}
+          required
+          autoComplete="new-password"
+          aria-invalid={mismatch}
+          aria-describedby={mismatch ? "signup-mismatch" : undefined}
+        >
+          {mismatch && <p className="a-hint" id="signup-mismatch">Passwords don’t match yet.</p>}
+        </PasswordField>
+
+        {error && <AuthError>{error}</AuthError>}
+
+        <button type="submit" className="h-btn h-btn-primary a-submit" disabled={submitting}>
+          {submitting ? "Signing up…" : "Sign up"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

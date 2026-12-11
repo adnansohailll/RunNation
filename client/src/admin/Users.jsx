@@ -1,93 +1,104 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth, authFetch } from "../auth/useAuth.js";
-import { IconSearch, IconUsers } from "../icons.jsx";
+import { IconSearch } from "../icons.jsx";
 import UserClubs from "./UserClubs.jsx";
-import "../auth/auth.css";
-import "./admin.css";
 
-function RoleBadge({ role }) {
-  return <span className={`admin-role-badge role-${role}`}>{role.replace("_", " ")}</span>;
-}
+const ROLES = {
+  super_admin: { label: "Super admin", accent: "violet" },
+  admin: { label: "Club admin", accent: "blue" },
+};
 
 export default function Users() {
   const { token } = useAuth();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // first load only; later ones keep the list up
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [managingUser, setManagingUser] = useState(null);
 
-  const loadUsers = useCallback((search = "") => {
-    setLoading(true);
-    const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    authFetch(`/api/users${qs}`, token)
-      .then((data) => setUsers(data.users))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+  // Only the latest request may update the list, so a slow early search
+  // can't overwrite a newer one.
+  const latest = useRef(0);
+  const loadUsers = useCallback(async (query) => {
+    const request = ++latest.current;
+    const qs = query ? `?search=${encodeURIComponent(query)}` : "";
+    try {
+      const data = await authFetch(`/api/users${qs}`, token);
+      if (request !== latest.current) return;
+      setUsers(data.users);
+      setError(null);
+    } catch (err) {
+      if (request === latest.current) setError(err.message);
+    } finally {
+      if (request === latest.current) setLoading(false);
+    }
   }, [token]);
 
   useEffect(() => {
-    const id = setTimeout(() => loadUsers(search), 250);
+    const id = setTimeout(() => loadUsers(search.trim()), search ? 250 : 0);
     return () => clearTimeout(id);
   }, [search, loadUsers]);
 
   return (
-    <div>
-      <div className="admin-toolbar">
-        <div className="auth-input-wrap admin-search">
+    <>
+      <div className="adm-toolbar">
+        <div className="adm-input adm-search">
           <IconSearch />
           <input
             type="text"
-            className="auth-input"
             placeholder="Search by name, email, or phone…"
+            aria-label="Search users"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </div>
 
-      {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && <div className="h-error adm-error" role="alert">{error}</div>}
       {loading ? (
-        <p className="status-text loading">Loading users…</p>
+        <p className="adm-note" role="status">Loading users…</p>
       ) : users.length === 0 ? (
-        <p className="status-text">No users found.</p>
+        !error && <p className="adm-note">No users found.</p>
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
+        <div className="adm-table-wrap">
+          <table className="adm-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
+                <th>User</th>
                 <th>Phone</th>
                 <th>Role</th>
-                <th>Clubs</th>
-                <th></th>
+                <th>Clubs they run</th>
+                <th><span className="h-sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.name || "—"}</td>
-                  <td>{u.email}</td>
-                  <td>{u.phone || "—"}</td>
-                  <td><RoleBadge role={u.role} /></td>
-                  <td>
-                    <div className="admin-chip-row">
-                      {u.clubs.map((c) => (
-                        <span className="admin-chip admin-chip-static" key={c.id}>{c.name}</span>
-                      ))}
-                      {u.clubs.length === 0 && <span className="admin-chip-empty">None</span>}
-                    </div>
-                  </td>
-                  <td className="admin-table-actions">
-                    {u.role !== "super_admin" && (
-                      <button type="button" className="admin-icon-btn" onClick={() => setManagingUser(u)} aria-label="Manage clubs">
-                        <IconUsers />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {users.map((u) => {
+                const role = ROLES[u.role];
+                return (
+                  <tr key={u.id}>
+                    <td className="adm-cell-main">
+                      <div className="adm-id">
+                        <div>
+                          <strong>{u.name || u.email}</strong>
+                          {u.name && <span>{u.email}</span>}
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Phone">{u.phone || "—"}</td>
+                    <td data-label="Role">
+                      {role ? <span className={`h-chip acc-${role.accent}`}>{role.label}</span> : "Runner"}
+                    </td>
+                    <td data-label="Clubs they run">{u.clubs.map((c) => c.name).join(", ") || "—"}</td>
+                    <td className="adm-cell-actions">
+                      {u.role !== "super_admin" && (
+                        <div className="adm-actions">
+                          <button type="button" className="adm-btn" onClick={() => setManagingUser(u)}>Assign clubs</button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -97,9 +108,9 @@ export default function Users() {
         <UserClubs
           user={managingUser}
           onClose={() => setManagingUser(null)}
-          onChange={() => loadUsers(search)}
+          onChange={() => loadUsers(search.trim())}
         />
       )}
-    </div>
+    </>
   );
 }

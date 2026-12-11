@@ -4,101 +4,66 @@
    THEME VARIABLES — swap these to change the entire palette
    ============================================================ */
 :root {
-  /* Brand — RunNation palette. The yellow/gold was retired in favor of
-     "flame" orange plus the logo's gold → orange → pink → violet gradient
-     (used as a thin stripe on the header and footer). */
-  --navy:        #201863;
-  --navy-tint:   #F2F1F8;
-  --ink:         #15122E;
-  --flame:       #FF5A1F;
-  --flame-hover: #E8480F;
-  --flame-text:  #C2410C;
-  --flame-tint:  #FFE6DA;
-  --orange:      var(--flame);
-  --orange-text: var(--flame-text);
+  /* Used by the header, footer, and pop-up messages. Pages have their own
+     fuller set of tokens in home.css; the shared values match. */
+  --ink:            #15122E;
+  --flame:          #FF5A1F;
   --brand-gradient: linear-gradient(90deg, #FFB020 0%, #FF5A1F 30%, #FF3D8B 65%, #7C5CFF 100%);
+  --font:           "Archivo", "Segoe UI", system-ui, sans-serif;
 
-  /* Brand — mapped onto the app's existing semantic roles */
-  --clr-primary:       var(--navy);
-  --clr-primary-dark:  #150F45;
-  --clr-primary-light: var(--orange);
-  --clr-accent:        var(--flame);
-  --clr-accent-hover:  var(--flame-text);
-  --clr-accent-soft:   var(--flame-tint);  /* card header strips, count badges */
-  --clr-on-accent:     #ffffff;            /* text on a solid --clr-accent fill */
+  --clr-bg:          #F6F5F2;
+  --clr-surface:     #FFFFFF;
+  --clr-surface-alt: #F6F5F2;
+  --clr-text:        var(--ink);
+  --clr-text-muted:  #6A6784;
+  --clr-border:      #E7E4EE;
 
-  /* Backgrounds */
-  --clr-bg:            var(--navy-tint);
-  --clr-surface:       #ffffff;
-  --clr-surface-alt:   #EDEBF7;
-
-  /* Text */
-  --clr-text:          var(--navy);
-  --clr-text-muted:    #6B6690;
-  --clr-text-inverse:  #ffffff;
-
-  /* Borders */
-  --clr-border:        #DAD7EE;
+  --clr-success:      #047857;
+  --clr-success-tint: #D7F7EA;
+  --clr-error:        #C2410C;
+  --clr-error-tint:   #FFE8DD;
 
   /* Header / Footer */
-  --clr-header-bg:       #ffffff;
-  --clr-header-text:     var(--navy);
-  --clr-header-muted:    rgba(32, 24, 99, 0.72);
-  --clr-header-hover:    rgba(32, 24, 99, 0.06);
-  --clr-header-control:  #F4F3F9;
+  --clr-header-bg:       #FFFFFF;
+  --clr-header-text:     var(--ink);
+  --clr-header-muted:    #5C5878;
+  --clr-header-hover:    #F6F5F2;
+  --clr-header-control:  #F6F5F2;
   --clr-header-border:   #E7E4EE;
-  --clr-nav-active-bg:   var(--flame-tint);
-  --clr-nav-active-text: var(--flame-text);
+  --clr-nav-active-bg:   #FFE8DD;
+  --clr-nav-active-text: #C2410C;
   --clr-footer-bg:       var(--ink);
   --clr-footer-text:     rgba(255, 255, 255, 0.72);
 
-  /* Table */
-  --clr-thead-bg:      var(--navy);
-  --clr-thead-text:    var(--navy-tint);
-  --clr-row-even:      #ffffff;
-  --clr-row-odd:       var(--navy-tint);
-  --clr-row-hover:     #E4E1F5;
-
-  /* Shadows / Radius / Transitions */
-  --shadow-sm:  0 1px 4px rgba(32, 24, 99, 0.08);
-  --shadow-md:  0 4px 18px rgba(32, 24, 99, 0.13);
-  --shadow-lg:  0 8px 32px rgba(32, 24, 99, 0.18);
-  --radius:     10px;
-  --radius-sm:  6px;
-  --transition: 0.25s ease;
+  --shadow-md:  0 2px 4px rgba(21, 18, 46, 0.05), 0 18px 40px rgba(21, 18, 46, 0.16);
+  --transition: 0.2s ease;
 }
 
 /* ---- Dark Mode Overrides ---- */
 [data-theme="dark"] {
-  --clr-bg:           #14103A;
-  --clr-surface:      #1B1550;
-  --clr-surface-alt:  #211A5C;
+  --clr-bg:          #121029;
+  --clr-surface:     #1D1A42;
+  --clr-surface-alt: #2C2853;
+  --clr-text:        #F1EFFA;
+  --clr-text-muted:  #A6A2C4;
+  --clr-border:      #2C2853;
 
-  --clr-text:         var(--navy-tint);
-  --clr-text-muted:   #A79FC9;
+  --clr-success:      #4FE0AE;
+  --clr-success-tint: rgba(16, 201, 139, 0.16);
+  --clr-error:        #FF8A5C;
+  --clr-error-tint:   rgba(255, 90, 31, 0.16);
 
-  --clr-border:       #2C2568;
-
-  --clr-header-bg:       #0F0C2E;
-  --clr-header-text:     #ffffff;
-  --clr-header-muted:    rgba(255, 255, 255, 0.72);
+  --clr-header-bg:       #0C0A1F;
+  --clr-header-text:     #F1EFFA;
+  --clr-header-muted:    #A6A2C4;
   --clr-header-hover:    rgba(255, 255, 255, 0.08);
   --clr-header-control:  rgba(255, 255, 255, 0.08);
-  --clr-header-border:   rgba(255, 255, 255, 0.12);
-  --clr-nav-active-bg:   rgba(255, 90, 31, 0.18);
+  --clr-header-border:   #2C2853;
+  --clr-nav-active-bg:   rgba(255, 90, 31, 0.16);
   --clr-nav-active-text: #FF8A5C;
-  --clr-footer-bg:       #0C0A24;
-  --clr-footer-text:     rgba(255, 255, 255, 0.72);
+  --clr-footer-bg:       #0C0A1F;
 
-  --clr-thead-bg:     #1B1550;
-  --clr-thead-text:   var(--navy-tint);
-  --clr-row-even:     #1B1550;
-  --clr-row-odd:      #211A5C;
-  --clr-row-hover:    #2A2368;
-
-  --shadow-sm:  0 1px 4px rgba(0, 0, 0, 0.3);
-  --shadow-md:  0 4px 18px rgba(0, 0, 0, 0.42);
-  --shadow-lg:  0 8px 32px rgba(0, 0, 0, 0.55);
+  --shadow-md:  0 2px 4px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.5);
 }
 
 /* ---- Global Reset & Base ---- */
@@ -113,7 +78,7 @@ html {
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font);
   background-color: var(--clr-bg);
   color: var(--clr-text);
   line-height: 1.6;

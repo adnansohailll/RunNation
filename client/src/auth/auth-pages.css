@@ -1,0 +1,326 @@
+/* ============================================================
+   LOGIN / SIGNUP / ACTIVATION
+   Builds on the .home design system in home.css.
+   ============================================================ */
+
+.home.a-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.home .a-hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 56px 0 72px;
+}
+
+.home .a-grid {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 72px;
+  align-items: center;
+}
+
+.home .a-copy .h-h1 {
+  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+}
+
+/* ---- Card ---- */
+.home .a-card {
+  padding: 34px 34px 32px;
+  background: var(--h-surface);
+  border: 1px solid var(--h-line);
+  border-radius: 22px;
+  box-shadow: var(--h-shadow-lg);
+}
+
+.home .a-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.home .a-subtitle {
+  margin: 6px 0 24px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--h-muted);
+}
+
+.home .a-subtitle.a-last {
+  margin-bottom: 0;
+}
+
+.home .a-subtitle strong {
+  color: var(--h-text);
+  overflow-wrap: anywhere;
+}
+
+.home .a-subtitle a,
+.home .a-switch a,
+.home .a-link {
+  font-weight: 700;
+  color: var(--h-flame-ink);
+}
+
+.home .a-subtitle a:hover,
+.home .a-switch a:hover {
+  text-decoration: underline;
+}
+
+.home .a-badge {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--acc-tint);
+  color: var(--acc-ink);
+}
+
+.home .a-badge svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- Fields ---- */
+.home .a-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home .a-field {
+  margin-bottom: 18px;
+}
+
+.home .a-field label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.home .a-field label em {
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--h-muted);
+}
+
+.home .a-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--h-bg);
+  border: 2px solid var(--h-line);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home .a-input:focus-within {
+  border-color: var(--h-text);
+  box-shadow: 3px 3px 0 var(--h-flame);
+}
+
+.home .a-input > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--h-muted);
+}
+
+.home .a-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem; /* below 16px, iOS zooms in on focus */
+  color: var(--h-text);
+}
+
+/* Keep browser autofill from painting its own background */
+.home .a-input input:-webkit-autofill {
+  -webkit-text-fill-color: var(--h-text);
+  caret-color: var(--h-text);
+  box-shadow: 0 0 0 100px var(--h-bg) inset;
+}
+
+.home .a-reveal {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--h-muted);
+  cursor: pointer;
+}
+
+.home .a-reveal:hover {
+  color: var(--h-text);
+}
+
+.home .a-reveal svg {
+  width: 18px;
+  height: 18px;
+}
+
+.home .a-hint {
+  margin-top: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--h-flame-ink);
+}
+
+/* Password rules, ticked off as you type */
+.home .a-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin-top: 10px;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--h-muted);
+}
+
+.home .a-rules li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s ease;
+}
+
+.home .a-rules svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.5;
+}
+
+.home .a-rules li.met {
+  color: var(--h-mint-ink);
+}
+
+.home .a-rules li.met svg {
+  opacity: 1;
+}
+
+/* ---- Actions and messages ---- */
+.home .a-submit {
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px 22px;
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.home .a-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.home .a-switch {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--h-muted);
+}
+
+.home .a-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home .a-link:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.home .a-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--h-flame-tint);
+  color: var(--h-flame-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.home .a-error > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+/* ---- Keyboard focus ---- */
+.home .a-card a:focus-visible,
+.home .a-card button:focus-visible {
+  outline: 2px solid var(--h-blue);
+  outline-offset: 2px;
+}
+
+/* ---- Responsive: the form comes first, so drop the bib and intro ---- */
+@media (max-width: 960px) {
+  .home .a-hero {
+    align-items: flex-start;
+    padding: 36px 0 56px;
+  }
+
+  .home .a-grid {
+    grid-template-columns: minmax(0, 480px);
+    justify-content: center;
+    gap: 24px;
+  }
+
+  .home .a-copy .h-lede,
+  .home .a-copy .h-bib {
+    display: none;
+  }
+
+  .home .a-copy .h-h1 {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .home .a-hero {
+    padding-top: 28px;
+  }
+
+  .home .a-copy .h-h1 {
+    font-size: 1.9rem;
+  }
+
+  .home .a-card {
+    padding: 26px 20px 24px;
+  }
+
+  .home .a-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

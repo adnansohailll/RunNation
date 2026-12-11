@@ -1,142 +1,146 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
-import { IconEdit, IconTrash, IconPlus, IconSearch, IconUsers, IconRoute } from "../icons.jsx";
+import { IconPlus, IconSearch } from "../icons.jsx";
+import { ClubAvatar } from "../ClubCard.jsx";
+import { plural } from "../clubUtils.js";
+import { clubAddress } from "../utils.jsx";
 import ClubForm from "./ClubForm.jsx";
 import ClubAdmins from "./ClubAdmins.jsx";
-import { clubAddress } from "../utils.jsx";
-import "../auth/auth.css";
-import "./admin.css";
 
 export default function Clubs() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [clubs, setClubs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // first load only; later ones keep the list up
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingClub, setEditingClub] = useState(null);
   const [adminsClub, setAdminsClub] = useState(null);
 
-  const loadClubs = useCallback((search = "") => {
-    setLoading(true);
-    const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    authFetch(`/api/clubs${qs}`, token)
-      .then((data) => setClubs(data.clubs))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+  // Only the latest request may update the list, so a slow early search
+  // can't overwrite a newer one.
+  const latest = useRef(0);
+  const loadClubs = useCallback(async (query) => {
+    const request = ++latest.current;
+    const qs = query ? `?search=${encodeURIComponent(query)}` : "";
+    try {
+      const data = await authFetch(`/api/clubs${qs}`, token);
+      if (request !== latest.current) return;
+      setClubs(data.clubs);
+      setError(null);
+    } catch (err) {
+      if (request === latest.current) setError(err.message);
+    } finally {
+      if (request === latest.current) setLoading(false);
+    }
   }, [token]);
 
   useEffect(() => {
-    const id = setTimeout(() => loadClubs(search), 250);
+    const id = setTimeout(() => loadClubs(search.trim()), search ? 250 : 0);
     return () => clearTimeout(id);
   }, [search, loadClubs]);
 
-  const openAdd = () => {
-    setEditingClub(null);
-    setFormOpen(true);
-  };
+  const reload = () => loadClubs(search.trim());
 
-  const openEdit = (club) => {
+  const openForm = (club) => {
     setEditingClub(club);
     setFormOpen(true);
   };
 
-  const closeForm = () => setFormOpen(false);
-
   const handleSave = async (fields) => {
-    if (editingClub) {
-      await authFetch(`/api/clubs/${editingClub.id}`, token, {
-        method: "PUT",
-        body: JSON.stringify(fields),
-      });
-      showToast(`"${fields.name}" updated`);
-    } else {
-      await authFetch("/api/clubs", token, {
-        method: "POST",
-        body: JSON.stringify(fields),
-      });
-      showToast(`"${fields.name}" added`);
-    }
+    await authFetch(editingClub ? `/api/clubs/${editingClub.id}` : "/api/clubs", token, {
+      method: editingClub ? "PUT" : "POST",
+      body: JSON.stringify(fields),
+    });
+    showToast(`"${fields.name}" ${editingClub ? "updated" : "added"}`);
     setFormOpen(false);
-    loadClubs(search);
+    reload();
   };
 
   const handleDelete = async (club) => {
-    if (!confirm(`Delete "${club.name}"? This cannot be undone.`)) return;
+    if (club.run_count > 0) {
+      showToast(`"${club.name}" still has ${plural(club.run_count, "run")}. Open Manage and delete those first.`, "error");
+      return;
+    }
+    if (!confirm(`Delete "${club.name}"? Its admins, members, and join requests go with it. This cannot be undone.`)) return;
     try {
       await authFetch(`/api/clubs/${club.id}`, token, { method: "DELETE" });
       showToast(`"${club.name}" deleted`);
-      loadClubs(search);
+      reload();
     } catch (err) {
-      setError(err.message);
       showToast(err.message, "error");
     }
   };
 
   return (
-    <div>
-      <div className="admin-toolbar">
-        <div className="auth-input-wrap admin-search">
+    <>
+      <div className="adm-toolbar">
+        <div className="adm-input adm-search">
           <IconSearch />
           <input
             type="text"
-            className="auth-input"
             placeholder="Search clubs…"
+            aria-label="Search clubs"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <button type="button" className="admin-btn-primary" onClick={openAdd}>
+        <button type="button" className="adm-btn is-primary" onClick={() => openForm(null)}>
           <IconPlus /> Add club
         </button>
       </div>
 
-      {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && <div className="h-error adm-error" role="alert">{error}</div>}
       {loading ? (
-        <p className="status-text loading">Loading clubs…</p>
+        <p className="adm-note" role="status">Loading clubs…</p>
       ) : clubs.length === 0 ? (
-        <p className="status-text">No clubs found.</p>
+        !error && <p className="adm-note">No clubs found.</p>
       ) : (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
+        <div className="adm-table-wrap">
+          <table className="adm-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Location</th>
+                <th>Club</th>
                 <th>Contact</th>
-                <th>Admin(s)</th>
-                <th></th>
+                <th>Admins</th>
+                <th><span className="h-sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {clubs.map((club) => (
                 <tr key={club.id}>
-                  <td>{club.name}</td>
-                  <td>{clubAddress(club)}</td>
-                  <td>{club.contact_email || "—"}</td>
-                  <td>{club.admins?.map((a) => a.name || a.email).join(", ") || "—"}</td>
-                  <td className="admin-table-actions">
-                    <Link
-                      to={`/admin/clubs/${club.id}/runs`}
-                      className="admin-icon-btn with-count"
-                      aria-label={`View runs (${club.run_count ?? 0})`}
-                      title="View runs"
-                    >
-                      <IconRoute />
-                      <span>{club.run_count ?? 0}</span>
-                    </Link>
-                    <button type="button" className="admin-icon-btn" onClick={() => setAdminsClub(club)} aria-label="Manage admins">
-                      <IconUsers />
-                    </button>
-                    <button type="button" className="admin-icon-btn" onClick={() => openEdit(club)} aria-label="Edit">
-                      <IconEdit />
-                    </button>
-                    <button type="button" className="admin-icon-btn danger" onClick={() => handleDelete(club)} aria-label="Delete">
-                      <IconTrash />
-                    </button>
+                  <td className="adm-cell-main">
+                    <div className="adm-id">
+                      <ClubAvatar id={club.id} name={club.name} logo={club.logo_url} />
+                      <div>
+                        <strong>{club.name}</strong>
+                        <span>{clubAddress(club)}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Contact">{club.contact_email || "—"}</td>
+                  <td data-label="Admins">
+                    {club.admins?.length > 0
+                      ? club.admins.map((a) => a.name || a.email).join(", ")
+                      : <span className="h-chip acc-flame">No admin</span>}
+                  </td>
+                  <td className="adm-cell-actions">
+                    <div className="adm-actions">
+                      {club.pending_count > 0 && (
+                        <Link to={`/admin/clubs/${club.id}/runs?tab=requests`} className="adm-btn is-hot">
+                          {plural(club.pending_count, "request")}
+                        </Link>
+                      )}
+                      <Link to={`/admin/clubs/${club.id}/runs`} className="adm-btn">
+                        Manage <em>{plural(club.run_count ?? 0, "run")}</em>
+                      </Link>
+                      <button type="button" className="adm-btn" onClick={() => setAdminsClub(club)}>Admins</button>
+                      <button type="button" className="adm-btn" onClick={() => openForm(club)}>Edit</button>
+                      <button type="button" className="adm-btn is-danger" onClick={() => handleDelete(club)}>Delete</button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -145,16 +149,16 @@ export default function Clubs() {
         </div>
       )}
 
-      {formOpen && <ClubForm club={editingClub} onSave={handleSave} onClose={closeForm} />}
+      {formOpen && <ClubForm club={editingClub} onSave={handleSave} onClose={() => setFormOpen(false)} />}
       {adminsClub && (
         <ClubAdmins
           club={adminsClub}
           onClose={() => {
             setAdminsClub(null);
-            loadClubs(search);
+            reload();
           }}
         />
       )}
-    </div>
+    </>
   );
 }

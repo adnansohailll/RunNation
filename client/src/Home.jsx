@@ -1,33 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./home.css";
 import {
-  IconSearch, IconMapPin, IconArrowRight, IconCheckCircle, IconPlus, IconRoute, IconUsers, IconMap,
+  IconSearch, IconArrowRight, IconPlus, IconRoute, IconUsers, IconMap,
 } from "./icons.jsx";
-import { errorMessage, formatTime12h, timePeriod, loadGoogleMaps, WEEKDAYS } from "./utils.jsx";
-import { useAuth } from "./auth/useAuth.js";
+import { errorMessage, timePeriod, WEEKDAYS } from "./utils.jsx";
+import { ACCENTS, DAYS, DAY_ACCENTS, accentFor, enrichClubs, plural, rankCities } from "./clubUtils.js";
+import { minutesOf, shortPace } from "./runUtils.js";
+import ClubCard, { ClubAvatar, WeekDots } from "./ClubCard.jsx";
+import RunMap from "./RunMap.jsx";
+import RunRow from "./RunRow.jsx";
 
 /* ================================================================
    Constants & small helpers
    ================================================================ */
-
-/* Monday-first week, the way runners plan it (Sunday long run last). */
-const DAYS = [
-  { full: "Monday",    short: "Mon", letter: "M" },
-  { full: "Tuesday",   short: "Tue", letter: "T" },
-  { full: "Wednesday", short: "Wed", letter: "W" },
-  { full: "Thursday",  short: "Thu", letter: "T" },
-  { full: "Friday",    short: "Fri", letter: "F" },
-  { full: "Saturday",  short: "Sat", letter: "S" },
-  { full: "Sunday",    short: "Sun", letter: "S" },
-];
-
-/* The "energy" accents. Each maps to an .acc-* class in home.css, which sets
-   --acc / --acc-ink / --acc-tint for whatever it's applied to. */
-const ACCENTS = ["flame", "blue", "pink", "mint", "violet"];
-const DAY_ACCENTS = ["flame", "blue", "pink", "mint", "violet", "flame", "blue"];
-
-const accentFor = (id) => ACCENTS[Math.abs(Number(id) || 0) % ACCENTS.length];
 
 const RUN_LIST_LIMIT = 8;
 const TOP_CITY_TILES = 8;
@@ -46,94 +32,9 @@ const regionFor = (state) => {
   return REGIONS.find((r) => code && r.states.has(code))?.name ?? "More places";
 };
 
-/* A club's city + state. Some rows carry the state inside the city
-   ("Shrewsbury, NJ") with an empty state column — split those. */
-const clubPlace = (club) => {
-  let city = String(club.city || "").trim();
-  let state = String(club.state || "").trim();
-  const m = !state && city.match(/^(.*?),\s*([A-Za-z]{2})$/);
-  if (m) {
-    city = m[1].trim();
-    state = m[2].toUpperCase();
-  }
-  return { city, state };
-};
-
-const initials = (name) =>
-  String(name || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
-/* "HH:MM" → minutes since midnight, for sorting; unknown times sort last. */
-const minutesOf = (t) => {
-  const m = String(t ?? "").match(/^(\d{1,2}):(\d{2})$/);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : Infinity;
-};
-
-/* "18:30" → ["6:30", "PM"]; anything unparseable → [raw or "TBA", ""]. */
-const timeParts = (t) => {
-  const formatted = formatTime12h(t);
-  const m = String(formatted ?? "").match(/^(\d{1,2}:\d{2}) (AM|PM)$/);
-  return m ? [m[1], m[2]] : [formatted || "TBA", ""];
-};
-
-const shortPace = (pace) => {
-  const p = String(pace || "").trim();
-  if (!p || /all levels/i.test(p)) return "All levels";
-  return p.length > 18 ? `${p.slice(0, 17)}…` : p;
-};
-
-/* Meetup spot + address on one line, skipping the address when it just
-   repeats the meetup spot. */
-const runWhere = (run) => {
-  const spot = String(run.meetup_location || "").trim();
-  const addr = String(run.address_intersection || "").trim();
-  if (!addr || spot.toLowerCase().includes(addr.toLowerCase())) return spot;
-  if (!spot || addr.toLowerCase().includes(spot.toLowerCase())) return addr;
-  return `${spot} · ${addr}`;
-};
-
-const escapeHtml = (v) =>
-  String(v ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
-
-const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
-
 /* ================================================================
    Shared bits
    ================================================================ */
-
-function ClubAvatar({ id, name, logo, size = "md" }) {
-  if (logo) {
-    return <img className={`h-avatar h-avatar-${size}`} src={logo} alt="" loading="lazy" />;
-  }
-  return (
-    <span className={`h-avatar h-avatar-${size} acc-${accentFor(id)}`} aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
-}
-
-function WeekDots({ days }) {
-  const active = DAYS.filter((d) => days.has(d.full)).map((d) => d.full);
-  return (
-    <div className="h-dots">
-      <span className="h-sr">
-        {active.length ? `Runs on ${active.join(", ")}` : "No weekly runs listed"}
-      </span>
-      {DAYS.map((d) => (
-        <span key={d.full} aria-hidden="true" className={days.has(d.full) ? "on" : ""}>
-          {d.letter}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 function SectionHead({ eyebrow, title, link }) {
   return (
@@ -266,194 +167,6 @@ function Hero({ loading, stats, topCities, previewClubs }) {
 /* ================================================================
    THIS WEEK — day picker, run list, map
    ================================================================ */
-
-const LIGHT_MAP = [
-  { elementType: "geometry", stylers: [{ color: "#f2f1ee" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#6a6784" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#f7f6f3" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#cdc9d9" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-  { featureType: "road", elementType: "labels", stylers: [{ visibility: "simplified" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#d3e2fb" }] },
-];
-
-const DARK_MAP = [
-  { elementType: "geometry", stylers: [{ color: "#1b1838" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#9a96b8" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#15122e" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#3a3566" }] },
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a2650" }] },
-  { featureType: "road", elementType: "labels", stylers: [{ visibility: "simplified" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f0d24" }] },
-];
-
-const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
-
-const pinIcon = (maps, active) => {
-  const fill = active ? "#15122E" : "#FF5A1F";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36"><path d="M14 1C7 1 1.5 6.6 1.5 13.6 1.5 23 14 35 14 35s12.5-12 12.5-21.4C26.5 6.6 21 1 14 1z" fill="${fill}" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.5" fill="#fff"/></svg>`;
-  const w = active ? 36 : 28;
-  const h = active ? 46 : 36;
-  return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-    scaledSize: new maps.Size(w, h),
-    anchor: new maps.Point(w / 2, h),
-  };
-};
-
-function WeekMap({ runs, activeId }) {
-  const elRef      = useRef(null);
-  const mapRef     = useRef(null);
-  const infoRef    = useRef(null);
-  const markersRef = useRef(new Map());
-  const [ready, setReady]   = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  /* Create the map once the Maps script is loaded */
-  useEffect(() => {
-    let cancelled = false;
-    loadGoogleMaps()
-      .then((maps) => {
-        if (cancelled || !elRef.current || mapRef.current) return;
-        mapRef.current = new maps.Map(elRef.current, {
-          center: { lat: 39.5, lng: -98.35 },
-          zoom: 4,
-          styles: isDark() ? DARK_MAP : LIGHT_MAP,
-          disableDefaultUI: true,
-          zoomControl: true,
-          gestureHandling: "cooperative",
-        });
-        infoRef.current = new maps.InfoWindow();
-        setReady(true);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => { cancelled = true; };
-  }, []);
-
-  /* Follow the site's light/dark toggle */
-  useEffect(() => {
-    if (!ready) return;
-    const observer = new MutationObserver(() =>
-      mapRef.current.setOptions({ styles: isDark() ? DARK_MAP : LIGHT_MAP })
-    );
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, [ready]);
-
-  /* Redraw pins whenever the selected day / time filter changes */
-  useEffect(() => {
-    if (!ready) return;
-    const maps = window.google.maps;
-    const map = mapRef.current;
-
-    markersRef.current.forEach((m) => m.setMap(null));
-    markersRef.current = new Map();
-    infoRef.current.close();
-
-    const bounds = new maps.LatLngBounds();
-    let count = 0;
-
-    runs.forEach((run) => {
-      if (run.latitude == null || run.longitude == null) return;
-      const position = { lat: Number(run.latitude), lng: Number(run.longitude) };
-      const marker = new maps.Marker({
-        map,
-        position,
-        title: run.run_name || run.meetup_location,
-        icon: pinIcon(maps, false),
-      });
-      marker.addListener("click", () => {
-        infoRef.current.setContent(`
-          <div class="map-info-window">
-            <strong>${escapeHtml(run.run_name || run.meetup_location)}</strong>
-            ${run.club_name ? `<div>${escapeHtml(run.club_name)}</div>` : ""}
-            <div>${escapeHtml(run.weekday)} · ${escapeHtml(formatTime12h(run.start_times) || "Time TBA")}</div>
-            <div>${escapeHtml(runWhere(run))}</div>
-            <a href="/run/${encodeURIComponent(run.id)}">View run →</a>
-          </div>
-        `);
-        infoRef.current.open({ map, anchor: marker });
-      });
-      markersRef.current.set(run.id, marker);
-      bounds.extend(position);
-      count++;
-    });
-
-    if (count === 1) {
-      map.setCenter(bounds.getCenter());
-      map.setZoom(12);
-    } else if (count > 1) {
-      map.fitBounds(bounds, 56);
-    }
-  }, [ready, runs]);
-
-  /* Highlight the pin for the row being hovered in the list */
-  useEffect(() => {
-    if (!ready) return;
-    const maps = window.google.maps;
-    markersRef.current.forEach((marker, id) => {
-      const on = id === activeId;
-      marker.setIcon(pinIcon(maps, on));
-      marker.setZIndex(on ? 1000 : null);
-    });
-  }, [ready, activeId, runs]);
-
-  return (
-    <div className="h-map">
-      <div ref={elRef} className="h-map-canvas" />
-      {failed && (
-        <div className="h-map-fallback">
-          <IconMap />
-          <p>The map couldn’t load right now.</p>
-          <Link to="/runs" className="h-textlink">Browse runs as a list <IconArrowRight /></Link>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function RunRow({ run, onHover }) {
-  const [time, period] = timeParts(run.start_times);
-  return (
-    <li>
-      <Link
-        to={`/run/${run.id}`}
-        className="h-run"
-        onMouseEnter={() => onHover(run.id)}
-        onMouseLeave={() => onHover(null)}
-        onFocus={() => onHover(run.id)}
-        onBlur={() => onHover(null)}
-      >
-        <span className="h-run-time">
-          <strong>{time}</strong>
-          {period && <small>{period}</small>}
-        </span>
-        <ClubAvatar id={run.club_id} name={run.club_name || run.run_name} logo={run.club_logo_url} />
-        <span className="h-run-body">
-          <strong>{run.run_name || run.meetup_location}</strong>
-          <span className="h-run-meta">
-            {run.club_name && <span>{run.club_name}</span>}
-            {run.terrain && <span className="h-chip acc-mint">{run.terrain}</span>}
-            {run.average_distance && <span className="h-chip acc-blue">{run.average_distance}</span>}
-          </span>
-          <span className="h-run-where">
-            <IconMapPin />
-            {runWhere(run)}
-          </span>
-        </span>
-        <span className="h-run-go" aria-hidden="true"><IconArrowRight /></span>
-      </Link>
-    </li>
-  );
-}
 
 const PERIODS = [
   { key: "all", label: "All runs" },
@@ -588,7 +301,7 @@ function WeekSection({ loading, error, runs }) {
               )}
             </div>
 
-            <WeekMap runs={dayRuns} activeId={activeId} />
+            <RunMap runs={dayRuns} activeId={activeId} />
           </div>
         )}
       </div>
@@ -689,24 +402,7 @@ function FreshClubs({ loading, clubs }) {
         <div className="h-fresh">
           {loading
             ? [0, 1, 2].map((i) => <div key={i} className="h-fresh-card h-skel" />)
-            : clubs.map((club) => (
-                <Link key={club.id} to={`/club/${club.id}`} className={`h-fresh-card acc-${accentFor(club.id)}`}>
-                  <div className="h-preview-id">
-                    <ClubAvatar id={club.id} name={club.name} logo={club.logo_url} size="lg" />
-                    <div>
-                      <strong>{club.name}</strong>
-                      <span>{[club.place.city, club.place.state].filter(Boolean).join(", ")}</span>
-                    </div>
-                  </div>
-                  {club.description && <p>{club.description}</p>}
-                  <div className="h-preview-foot">
-                    <WeekDots days={club.days} />
-                    <span className="h-mono h-distance">
-                      {club.runCount ? plural(club.runCount, "run") + " / wk" : "Schedule TBA"}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+            : clubs.map((club) => <ClubCard key={club.id} club={club} />)}
         </div>
       </div>
     </section>
@@ -714,8 +410,10 @@ function FreshClubs({ loading, clubs }) {
 }
 
 /* ================================================================
-   ORGANIZER CTA
-   ================================================================ */
+   ORGANIZER CTA — switched off for now. To bring it back, uncomment this
+   and <OrganizerCta /> at the bottom of the page, and import useAuth
+   (./auth/useAuth.js) and IconCheckCircle.
+   ================================================================
 
 function OrganizerCta() {
   const { user } = useAuth();
@@ -754,6 +452,7 @@ function OrganizerCta() {
     </section>
   );
 }
+*/
 
 /* ================================================================
    FAQ
@@ -817,7 +516,7 @@ function Explore() {
   const items = [
     { to: "/clubs", title: "All run clubs", text: "Every club, with where and when they meet.", icon: <IconUsers />, acc: "flame" },
     { to: "/runs", title: "Weekly runs", text: "Filter by day, time, and distance from you.", icon: <IconMap />, acc: "blue" },
-    { to: "/races", title: "Races & events", text: "Find your next start line.", icon: <IconRoute />, acc: "pink" },
+    { to: "/races", title: "Races & events", text: "Coming soon: find your next start line.", icon: <IconRoute />, acc: "pink" },
   ];
   return (
     <section className="h-section">
@@ -866,45 +565,8 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  /* Clubs enriched with their place, weekly run days, and a typical distance */
-  const richClubs = useMemo(() => {
-    const byClub = new Map();
-    runs.forEach((r) => {
-      if (!byClub.has(r.club_id)) byClub.set(r.club_id, []);
-      byClub.get(r.club_id).push(r);
-    });
-    return clubs.map((club) => {
-      const clubRuns = byClub.get(club.id) || [];
-      return {
-        ...club,
-        place: clubPlace(club),
-        runCount: clubRuns.length,
-        days: new Set(clubRuns.map((r) => r.weekday)),
-        distance: clubRuns.find((r) => r.average_distance)?.average_distance || null,
-        pace: clubRuns.find((r) => r.pace_groups)?.pace_groups || null,
-      };
-    });
-  }, [clubs, runs]);
-
-  /* Cities ranked by club count, then weekly runs */
-  const cities = useMemo(() => {
-    const map = new Map();
-    const clubCity = new Map();
-    richClubs.forEach((c) => {
-      if (!c.place.city) return;
-      const key = `${c.place.city}|${c.place.state}`.toLowerCase();
-      clubCity.set(c.id, key);
-      if (!map.has(key)) map.set(key, { key, city: c.place.city, state: c.place.state, clubs: 0, runs: 0 });
-      map.get(key).clubs++;
-    });
-    runs.forEach((r) => {
-      const key = clubCity.get(r.club_id);
-      if (key) map.get(key).runs++;
-    });
-    return [...map.values()].sort(
-      (a, b) => b.clubs - a.clubs || b.runs - a.runs || a.city.localeCompare(b.city)
-    );
-  }, [richClubs, runs]);
+  const richClubs = useMemo(() => enrichClubs(clubs, runs), [clubs, runs]);
+  const cities = useMemo(() => rankCities(richClubs), [richClubs]);
 
   /* Hero: the busiest clubs, preferring one per city for variety */
   const previewClubs = useMemo(() => {
@@ -952,7 +614,7 @@ export default function Home() {
       <WeekSection loading={loading} error={error} runs={runs} />
       {!error && <CitySection loading={loading} cities={cities} />}
       {!error && <FreshClubs loading={loading} clubs={freshClubs} />}
-      <OrganizerCta />
+      {/* <OrganizerCta /> */}
       <Faq />
       <Explore />
     </main>

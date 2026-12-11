@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "./useAuth.js";
-import authBg from "../assets/images/login-page-bg.jpg";
-import "./auth.css";
+import { IconAlertCircle, IconCheckCircle } from "../icons.jsx";
+import AuthLayout from "./AuthLayout.jsx";
+import RaceBib from "../RaceBib.jsx";
+
+const COPY = {
+  pending: { eyebrow: "One moment", title: "Pinning on", highlight: "your bib…", note: "Almost there" },
+  success: { eyebrow: "Welcome to RunNation", title: "You’re in.", highlight: "Let’s run.", note: "Ready for the first run" },
+  error:   { eyebrow: "Activation", title: "That link", highlight: "didn’t work.", note: "We’ll get you there" },
+};
 
 export default function Activate() {
-  const { activate } = useAuth();
+  const { activate, user } = useAuth();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const [status, setStatus] = useState(token ? "pending" : "missing");
@@ -25,41 +32,39 @@ export default function Activate() {
       });
   }, [token, activate]);
 
+  const { note, ...copy } = COPY[status] ?? COPY.error;
+
   return (
-    <div className="auth-page" style={{ backgroundImage: `url(${authBg})` }}>
-      <div className="auth-page-overlay" />
-      <div className="container auth-wrap">
-        <div className="auth-card">
-          {status === "pending" && (
-            <>
-              <h1 className="auth-title">Activating your account…</h1>
-              <p className="auth-subtitle">Hang tight, this only takes a second.</p>
-            </>
-          )}
-
-          {status === "success" && (
-            <>
-              <h1 className="auth-title">You're all set!</h1>
-              <p className="auth-subtitle">Your account is activated and you're logged in.</p>
-              <Link to="/" className="auth-submit" style={{ display: "block", textAlign: "center", textDecoration: "none" }}>
-                Go to RunNation
-              </Link>
-            </>
-          )}
-
-          {(status === "error" || status === "missing") && (
-            <>
-              <h1 className="auth-title">Activation link problem</h1>
-              <div className="error-box" style={{ marginBottom: 16 }}>
-                {status === "missing" ? "This link is missing its activation token." : error}
-              </div>
-              <p className="auth-switch">
-                <Link to="/signup">Sign up again</Link> or <Link to="/login">log in</Link>.
-              </p>
-            </>
-          )}
+    <AuthLayout {...copy} bib={<RaceBib name={status === "success" ? user?.name : ""} note={note} />}>
+      {status === "pending" && (
+        <div role="status">
+          <h2 className="a-title">Activating your account…</h2>
+          <p className="a-subtitle a-last">Hang tight, this only takes a second.</p>
         </div>
-      </div>
-    </div>
+      )}
+
+      {status === "success" && (
+        <>
+          <span className="a-badge acc-mint"><IconCheckCircle /></span>
+          <h2 className="a-title">You’re all set!</h2>
+          <p className="a-subtitle">Your account is activated and you’re logged in.</p>
+          <Link to="/clubs" className="h-btn h-btn-primary a-submit">Find your club</Link>
+          <p className="a-switch"><Link to="/">Go to the home page</Link></p>
+        </>
+      )}
+
+      {(status === "error" || status === "missing") && (
+        <>
+          <span className="a-badge acc-flame"><IconAlertCircle /></span>
+          <h2 className="a-title">Activation link problem</h2>
+          <p className="a-subtitle" role="alert">
+            {status === "missing" ? "This link is missing its activation token." : `${error}.`} Log in with
+            your email and password, and we’ll offer to send you a new one.
+          </p>
+          <Link to="/login" className="h-btn h-btn-primary a-submit">Log in</Link>
+          <p className="a-switch">No account yet? <Link to="/signup">Sign up</Link></p>
+        </>
+      )}
+    </AuthLayout>
   );
 }

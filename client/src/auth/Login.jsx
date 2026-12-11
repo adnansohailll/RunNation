@@ -1,116 +1,95 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth.js";
-import { IconMail, IconLock } from "../icons.jsx";
-import authBg from "../assets/images/login-page-bg.jpg";
-import "./auth.css";
+import { IconMail } from "../icons.jsx";
+import AuthLayout from "./AuthLayout.jsx";
+import RaceBib from "../RaceBib.jsx";
+import { AuthError, AuthField, PasswordField, ResendActivation } from "./AuthFields.jsx";
 
 export default function Login() {
-  const { login, resendActivation } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
-  const [unverified, setUnverified] = useState(false);
+  // The address that was refused for not being activated yet, if any
+  const [unverifiedEmail, setUnverifiedEmail] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [resendState, setResendState] = useState("idle"); // idle | sending | sent
+  const joiningClub = location.state?.from?.startsWith("/club/");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    setUnverified(false);
+    setUnverifiedEmail(null);
     setSubmitting(true);
     try {
       const user = await login(email, password);
-      const redirectTo = location.state?.from || (user.role === "super_admin" ? "/admin" : "/");
+      // Admins land on their dashboard, unless they came here to join a club
+      const isAdmin = user.role === "super_admin" || user.role === "admin";
+      const redirectTo = location.state?.from || (isAdmin ? "/admin" : "/");
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err.message);
-      setUnverified(err.code === "EMAIL_NOT_VERIFIED");
+      if (err.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(email);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleResend = async () => {
-    setResendState("sending");
-    try {
-      await resendActivation(email);
-    } finally {
-      setResendState("sent");
-    }
-  };
-
   return (
-    <div className="auth-page" style={{ backgroundImage: `url(${authBg})` }}>
-      <div className="auth-page-overlay" />
-      <div className="container auth-wrap">
-        <div className="auth-card">
-          <h1 className="auth-title">Log in</h1>
-          <p className="auth-subtitle">Welcome back to RunNation.</p>
+    <AuthLayout
+      eyebrow="Welcome back"
+      title="Lace up."
+      highlight="Your crew’s waiting."
+      lede="Log in to RSVP for runs, join clubs, and catch up on the comments."
+      bib={<RaceBib note="See you at the start line" />}
+    >
+      <h2 className="a-title">Log in</h2>
+      <p className="a-subtitle">
+        {joiningClub
+          ? "Log in to join the club — we’ll take you right back to it."
+          : <>New to RunNation? <Link to="/signup" state={location.state}>Create an account</Link></>}
+      </p>
 
-          {error && (
-            <div className="error-box" style={{ marginBottom: 16 }}>
-              {error}
-              {unverified && (
-                <>
-                  {" "}
-                  {resendState === "sent" ? (
-                    "Sent again — check your inbox."
-                  ) : (
-                    <button type="button" className="auth-link-btn" onClick={handleResend} disabled={resendState === "sending"}>
-                      {resendState === "sending" ? "Sending…" : "Resend activation email"}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
+      {error && (
+        <AuthError>
+          {error}
+          {unverifiedEmail && (
+            <> <ResendActivation key={unverifiedEmail} email={unverifiedEmail} label="Resend activation email" /></>
           )}
+        </AuthError>
+      )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="login-email">Email</label>
-              <div className="auth-input-wrap">
-                <IconMail />
-                <input
-                  id="login-email"
-                  type="email"
-                  className="auth-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
+      <form onSubmit={handleSubmit}>
+        <AuthField
+          id="login-email"
+          label="Email"
+          icon={<IconMail />}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="email"
+        />
+        <PasswordField
+          id="login-password"
+          label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          autoComplete="current-password"
+        />
+        <button type="submit" className="h-btn h-btn-primary a-submit" disabled={submitting}>
+          {submitting ? "Logging in…" : "Log in"}
+        </button>
+      </form>
 
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="login-password">Password</label>
-              <div className="auth-input-wrap">
-                <IconLock />
-                <input
-                  id="login-password"
-                  type="password"
-                  className="auth-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                />
-              </div>
-            </div>
-
-            <button type="submit" className="auth-submit" disabled={submitting}>
-              {submitting ? "Logging in…" : "Log in"}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            Don't have an account? <Link to="/signup">Sign up</Link>
-          </p>
-        </div>
-      </div>
-    </div>
+      {joiningClub && (
+        <p className="a-switch">
+          New to RunNation? <Link to="/signup" state={location.state}>Create an account</Link>
+        </p>
+      )}
+    </AuthLayout>
   );
 }

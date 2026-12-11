@@ -1,0 +1,423 @@
+/* ============================================================
+   CLUB PAGE
+   Builds on the .home design system in home.css; only
+   page-specific pieces here. The hero carries the club's own
+   accent (.acc-*), the same colour as its card and avatar.
+   ============================================================ */
+
+/* ---- Hero ---- */
+.home .d-hero {
+  padding: 32px 0 64px;
+  background:
+    radial-gradient(620px 420px at 90% 10%, var(--acc-tint, transparent), transparent 72%),
+    radial-gradient(460px 360px at 55% 110%, var(--acc-tint, transparent), transparent 70%),
+    var(--h-soft);
+}
+
+.home .d-hero .h-wrap {
+  position: relative;
+}
+
+.home .d-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 32px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--h-muted);
+  transition: color 0.2s ease;
+}
+
+.home .d-back:hover {
+  color: var(--h-flame-ink);
+}
+
+.home .d-back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home .d-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 56px;
+  align-items: center;
+}
+
+.home .d-hero-grid.is-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home .d-id {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.home .d-id > div {
+  min-width: 0;
+}
+
+.home .h-avatar-xl {
+  width: 104px;
+  height: 104px;
+  font-size: 2rem;
+  border-width: 4px;
+  box-shadow: 0 0 0 2px var(--acc, var(--h-line)), var(--h-shadow);
+}
+
+.home .d-hero .h-h1 {
+  font-size: clamp(1.9rem, 3.8vw, 3rem);
+  line-height: 1.04;
+  margin-bottom: 10px;
+  overflow-wrap: break-word;
+}
+
+.home .d-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--h-muted);
+}
+
+.home .d-place svg {
+  width: 16px;
+  height: 16px;
+  color: var(--h-flame);
+}
+
+.home .d-lede {
+  max-width: 620px;
+  margin: 24px 0 0;
+}
+
+.home .d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.home .d-actions:empty {
+  display: none;
+}
+
+.home .d-actions .h-btn {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home .d-actions .h-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.home .d-actions svg {
+  width: 17px;
+  height: 17px;
+}
+
+.home .d-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  background: var(--acc-tint);
+  color: var(--acc-ink);
+}
+
+.home .d-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 20px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.home .d-contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home .d-contact a:hover {
+  color: var(--h-flame-ink);
+}
+
+.home .d-contact svg {
+  width: 15px;
+  height: 15px;
+  color: var(--h-flame);
+}
+
+.home .d-stats {
+  margin-top: 34px;
+}
+
+/* ---- "Next run" — reads like a race bib pinned to the hero ---- */
+.home .d-next {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 34px 26px 22px;
+  background: var(--h-surface);
+  border: 2px solid var(--h-text);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--acc);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.home .d-next:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 11px 11px 0 var(--acc);
+}
+
+/* Bib pin holes */
+.home .d-next::before,
+.home .d-next::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--h-text);
+  background: var(--h-soft);
+}
+
+.home .d-next::before { left: 14px; }
+.home .d-next::after  { right: 14px; }
+
+.home .d-next-when {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home .d-next-when strong {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home .d-next-when .h-mono {
+  color: var(--h-muted);
+  white-space: nowrap;
+}
+
+.home .d-next-time {
+  margin: 6px 0 16px;
+  font-size: 4.2rem;
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.home .d-next-time small {
+  margin-left: 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--acc-ink);
+}
+
+.home .d-next-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--h-line);
+}
+
+.home .d-next-body strong {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.home .d-next-body > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--h-muted);
+}
+
+.home .d-next-body svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: var(--h-flame);
+}
+
+.home .d-next-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--acc-ink);
+}
+
+.home .d-next-go svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+
+.home .d-next:hover .d-next-go svg {
+  transform: translateX(4px);
+}
+
+/* ---- Schedule ---- */
+.home .d-schedule {
+  padding-top: 64px;
+}
+
+.home .d-schedule .h-day:disabled {
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+.home .d-schedule .h-map {
+  height: 460px;
+}
+
+.home .d-textbtn {
+  border-width: 0 0 2px;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home .d-day + .d-day {
+  margin-top: 28px;
+}
+
+.home .d-day .h-week-list-head strong {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.home .d-day .h-runs > li:last-child {
+  border-bottom: none;
+}
+
+/* Rows without the club avatar column */
+.home .h-run.no-club {
+  grid-template-columns: 58px minmax(0, 1fr) 28px;
+}
+
+.home .d-empty {
+  border: 1px dashed var(--h-line);
+  border-radius: var(--h-radius);
+}
+
+/* ---- Loading / error ---- */
+.home .d-skel {
+  min-height: 300px;
+}
+
+.home .d-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 0 72px;
+  text-align: center;
+  color: var(--h-muted);
+}
+
+.home .d-error > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--h-flame);
+}
+
+.home .d-error .h-h2 {
+  color: var(--h-text);
+}
+
+.home .d-error .h-btn {
+  margin-top: 10px;
+}
+
+/* ---- Keyboard focus ---- */
+.home .d-back:focus-visible,
+.home .d-next:focus-visible,
+.home .d-actions .h-btn:focus-visible,
+.home .d-contact a:focus-visible,
+.home .d-textbtn:focus-visible,
+.home .d-schedule .h-day:focus-visible {
+  outline: 2px solid var(--h-blue);
+  outline-offset: 3px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1024px) {
+  .home .d-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .home .d-next {
+    max-width: 460px;
+  }
+
+  .home .d-schedule .h-map {
+    height: 340px;
+  }
+}
+
+@media (max-width: 720px) {
+  .home .d-hero {
+    padding: 22px 0 52px;
+  }
+
+  .home .d-back {
+    margin-bottom: 22px;
+  }
+
+  .home .d-id {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .home .h-avatar-xl {
+    width: 76px;
+    height: 76px;
+    font-size: 1.5rem;
+  }
+
+  .home .d-next {
+    margin-right: 8px; /* room for the offset shadow */
+  }
+
+  .home .d-next-time {
+    font-size: 3.5rem;
+  }
+
+  .home .d-schedule {
+    padding-top: 48px;
+  }
+
+  .home .h-run.no-club {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+}

@@ -8,17 +8,22 @@ import logo from "./assets/images/logo.png";
 /* ---- Nav links, shared between the desktop bar and the mobile menu. ---- */
 const navLinkClass = ({ isActive }) => `nav-link${isActive ? " active" : ""}`;
 
-const navLinks = (onNavigate) => (
-  <>
-    <NavLink to="/clubs" className={navLinkClass} onClick={onNavigate}>Clubs</NavLink>
-    <NavLink to="/runs" className={navLinkClass} onClick={onNavigate}>Runs</NavLink>
-    <NavLink to="/races" className={navLinkClass} onClick={onNavigate}>Races</NavLink>
-    <NavLink to="/events" className={navLinkClass} onClick={onNavigate}>Events</NavLink>
-    <NavLink to="/instructors" className={navLinkClass} onClick={onNavigate}>Instructors</NavLink>
-    <NavLink to="/exchange" className={navLinkClass} onClick={onNavigate}>Exchange</NavLink>
-    <NavLink to="/shop" className={navLinkClass} onClick={onNavigate}>Shop</NavLink>
-  </>
-);
+const SECTIONS = [
+  { to: "/clubs", label: "Clubs" },
+  { to: "/runs", label: "Runs" },
+  { to: "/races", label: "Races" },
+  { to: "/events", label: "Events" },
+  { to: "/instructors", label: "Instructors" },
+  { to: "/exchange", label: "Exchange" },
+  { to: "/shop", label: "Shop" },
+];
+
+const navLinks = (onNavigate) =>
+  SECTIONS.map(({ to, label }) => (
+    <NavLink key={to} to={to} className={navLinkClass} onClick={onNavigate}>
+      {label}
+    </NavLink>
+  ));
 
 /* ---- Right-side account dropdown: Log in/Sign up when logged out,
    Dashboard (super admin)/Logout when logged in ---- */

@@ -1,30 +1,40 @@
 import { useState, useRef } from "react";
-import { IconX, IconImage } from "../icons.jsx";
-import "../auth/auth.css";
-import "./admin.css";
+import { IconImage } from "../icons.jsx";
+import Modal from "./Modal.jsx";
 
-const FIELDS = [
-  { key: "short_name", label: "Short name" },
-  { key: "name", label: "Name", required: true },
-  { key: "description", label: "Description", required: true, textarea: true },
-  { key: "country", label: "Country (e.g. US, CA, MX)", required: true },
-  { key: "state", label: "State / province (e.g. NJ, ON)", required: true },
-  { key: "city", label: "City", required: true },
-  { key: "contact_email", label: "Contact email" },
-  { key: "contact_phone", label: "Contact phone" },
-  { key: "website", label: "Website" },
+/* Each inner array is one row of the form. */
+const ROWS = [
+  [
+    { key: "name", label: "Name", required: true },
+    { key: "short_name", label: "Short name" },
+  ],
+  [{ key: "description", label: "Description", required: true, textarea: true }],
+  [
+    { key: "city", label: "City", required: true },
+    { key: "state", label: "State / province", required: true, placeholder: "NJ, ON" },
+    { key: "country", label: "Country", required: true, placeholder: "US, CA, MX" },
+  ],
+  [
+    { key: "contact_email", label: "Contact email", type: "email" },
+    { key: "contact_phone", label: "Contact phone", type: "tel" },
+  ],
+  [{ key: "website", label: "Website", placeholder: "https://…" }],
 ];
+const FIELDS = ROWS.flat();
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 export default function ClubForm({ club, onSave, onClose }) {
+  const savedLogo = club?.logo_url ?? "";
   const [form, setForm] = useState(() =>
     Object.fromEntries(FIELDS.map((f) => [f.key, club?.[f.key] ?? ""]))
   );
-  const [logo, setLogo] = useState(club?.logo_url ?? "");
+  const [logo, setLogo] = useState(savedLogo);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+
+  const dirty = logo !== savedLogo || FIELDS.some((f) => form[f.key] !== (club?.[f.key] ?? ""));
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -46,8 +56,6 @@ export default function ClubForm({ club, onSave, onClose }) {
     reader.readAsDataURL(file);
   };
 
-  const removeLogo = () => setLogo("");
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -62,84 +70,57 @@ export default function ClubForm({ club, onSave, onClose }) {
   };
 
   return (
-    <div className="admin-modal-backdrop" onClick={onClose}>
-      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-modal-header">
-          <h2>{club ? "Edit club" : "Add club"}</h2>
-          <button type="button" className="admin-modal-close" onClick={onClose} aria-label="Close">
-            <IconX />
-          </button>
-        </div>
-
-        {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
-
+    <Modal title={club ? "Edit club" : "Add club"} dirty={dirty} onClose={onClose}>
+      {(requestClose) => (
         <form onSubmit={handleSubmit}>
-          <div className="auth-field">
-            <label className="auth-label">Club logo/banner</label>
-            <div className="admin-logo-upload">
-              {logo ? (
-                <div className="admin-logo-preview">
-                  <img src={logo} alt="Club logo/banner preview" />
-                  <button type="button" className="admin-logo-remove" onClick={removeLogo} aria-label="Remove logo/banner">
-                    <IconX />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="admin-logo-dropzone"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <IconImage />
-                  <span>Upload image</span>
-                </button>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="admin-logo-input"
-                onChange={handleLogoChange}
-              />
-            </div>
+          <div className="adm-field">
+            <span className="adm-label">Logo</span>
+            {logo ? (
+              <div className="adm-logo">
+                <img src={logo} alt="Club logo preview" />
+                <button type="button" className="adm-btn" onClick={() => fileInputRef.current?.click()}>Replace</button>
+                <button type="button" className="adm-btn is-danger" onClick={() => setLogo("")}>Remove</button>
+              </div>
+            ) : (
+              <button type="button" className="adm-dropzone" onClick={() => fileInputRef.current?.click()}>
+                <IconImage /> Upload an image <em>Up to 2 MB</em>
+              </button>
+            )}
+            <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleLogoChange} />
           </div>
 
-          {FIELDS.map((f) => (
-            <div className="auth-field" key={f.key}>
-              <label className="auth-label" htmlFor={`club-${f.key}`}>
-                {f.label}{f.required ? " *" : ""}
-              </label>
-              {f.textarea ? (
-                <textarea
-                  id={`club-${f.key}`}
-                  className="admin-textarea"
-                  value={form[f.key]}
-                  onChange={update(f.key)}
-                  required={f.required}
-                  rows={3}
-                />
-              ) : (
-                <input
-                  id={`club-${f.key}`}
-                  type="text"
-                  className="auth-input"
-                  style={{ paddingLeft: 12 }}
-                  value={form[f.key]}
-                  onChange={update(f.key)}
-                  required={f.required}
-                />
-              )}
+          {ROWS.map((row) => (
+            <div className="adm-row" key={row[0].key}>
+              {row.map((f) => {
+                const props = {
+                  id: `club-${f.key}`,
+                  value: form[f.key],
+                  onChange: update(f.key),
+                  required: f.required,
+                  placeholder: f.placeholder,
+                };
+                return (
+                  <div className="adm-field" key={f.key}>
+                    <label className="adm-label" htmlFor={props.id}>{f.label}{f.required && " *"}</label>
+                    <div className="adm-input">
+                      {f.textarea ? <textarea {...props} rows={3} /> : <input type={f.type ?? "text"} {...props} />}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ))}
 
-          <div className="admin-modal-actions">
-            <button type="button" className="admin-btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="auth-submit" style={{ width: "auto", padding: "10px 22px" }} disabled={submitting}>
-              {submitting ? "Saving…" : "Save"}
+          {error && <div className="h-error adm-error" role="alert">{error}</div>}
+
+          <div className="adm-modal-actions">
+            <button type="button" className="adm-btn" onClick={requestClose}>Cancel</button>
+            <button type="submit" className="adm-btn is-primary" disabled={submitting}>
+              {submitting ? "Saving…" : "Save club"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

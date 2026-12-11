@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { p, renderEmail } from './emailTemplate.js';
 
 let transporter = null;
 
@@ -33,10 +34,15 @@ export async function sendClubAdminAssignedEmail({ to, name, clubName }) {
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to,
       subject: `You're now an admin of ${clubName} on RunNation`,
-      text: `Hi${name ? ` ${name}` : ''},\n\nYou've been made an admin of "${clubName}" on RunNation.\n\nLog in here: ${loginUrl}`,
-      html: `<p>Hi${name ? ` ${name}` : ''},</p>
-        <p>You've been made an admin of <strong>${clubName}</strong> on RunNation.</p>
-        <p><a href="${loginUrl}">Log in to RunNation</a></p>`,
+      ...renderEmail({
+        heading: 'You’re now a club admin',
+        name,
+        paragraphs: [
+          p`You’ve been made an admin of ${clubName} on RunNation.`,
+          p`You can add and edit its runs, answer join requests, and manage members from your dashboard.`,
+        ],
+        button: { label: 'Log in to RunNation', url: loginUrl },
+      }),
     });
     return { sent: true };
   } catch (err) {
@@ -62,11 +68,13 @@ export async function sendActivationEmail({ to, name, token }) {
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to,
       subject: 'Activate your RunNation account',
-      text: `Hi${name ? ` ${name}` : ''},\n\nWelcome to RunNation! Confirm your email to activate your account:\n\n${activateUrl}\n\nThis link expires in 24 hours.`,
-      html: `<p>Hi${name ? ` ${name}` : ''},</p>
-        <p>Welcome to RunNation! Confirm your email to activate your account.</p>
-        <p><a href="${activateUrl}">Activate my account</a></p>
-        <p>This link expires in 24 hours.</p>`,
+      ...renderEmail({
+        heading: 'Welcome to RunNation!',
+        name,
+        paragraphs: [p`Confirm your email to activate your account.`],
+        button: { label: 'Activate my account', url: activateUrl },
+        footnote: 'This link expires in 24 hours.',
+      }),
     });
     return { sent: true };
   } catch (err) {
@@ -90,10 +98,12 @@ export async function sendClubJoinRequestEmail({ to, adminName, userName, userEm
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to,
       subject: `New join request for ${clubName}`,
-      text: `Hi${adminName ? ` ${adminName}` : ''},\n\n${userName} (${userEmail}) requested to join "${clubName}".\n\nReview it here: ${dashboardUrl}`,
-      html: `<p>Hi${adminName ? ` ${adminName}` : ''},</p>
-        <p><strong>${userName}</strong> (${userEmail}) requested to join <strong>${clubName}</strong>.</p>
-        <p><a href="${dashboardUrl}">Review the request</a></p>`,
+      ...renderEmail({
+        heading: 'New join request',
+        name: adminName,
+        paragraphs: [p`${userName} (${userEmail}) has asked to join ${clubName}.`],
+        button: { label: 'Review the request', url: dashboardUrl },
+      }),
     });
     return { sent: true };
   } catch (err) {
@@ -116,12 +126,17 @@ export async function sendClubJoinResponseEmail({ to, name, clubName, status }) 
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to,
       subject: approved ? `You're in! Welcome to ${clubName}` : `Update on your ${clubName} join request`,
-      text: approved
-        ? `Hi${name ? ` ${name}` : ''},\n\nGreat news — your request to join "${clubName}" was approved. Welcome aboard!`
-        : `Hi${name ? ` ${name}` : ''},\n\nYour request to join "${clubName}" was declined.`,
-      html: approved
-        ? `<p>Hi${name ? ` ${name}` : ''},</p><p>Great news — your request to join <strong>${clubName}</strong> was approved. Welcome aboard!</p>`
-        : `<p>Hi${name ? ` ${name}` : ''},</p><p>Your request to join <strong>${clubName}</strong> was declined.</p>`,
+      ...renderEmail(approved
+        ? {
+            heading: 'You’re in!',
+            name,
+            paragraphs: [p`Great news: your request to join ${clubName} was approved. Welcome aboard!`],
+          }
+        : {
+            heading: 'About your join request',
+            name,
+            paragraphs: [p`Your request to join ${clubName} was declined.`],
+          }),
     });
     return { sent: true };
   } catch (err) {
@@ -143,8 +158,14 @@ export async function sendClubMembershipRemovedEmail({ to, name, clubName }) {
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to,
       subject: `You've been removed from ${clubName}`,
-      text: `Hi${name ? ` ${name}` : ''},\n\nYou've been removed from "${clubName}" on RunNation. You're welcome to request to join again anytime.`,
-      html: `<p>Hi${name ? ` ${name}` : ''},</p><p>You've been removed from <strong>${clubName}</strong> on RunNation. You're welcome to request to join again anytime.</p>`,
+      ...renderEmail({
+        heading: 'Your club membership has ended',
+        name,
+        paragraphs: [
+          p`You’ve been removed from ${clubName} on RunNation.`,
+          p`You’re welcome to ask to join again anytime.`,
+        ],
+      }),
     });
     return { sent: true };
   } catch (err) {

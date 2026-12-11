@@ -34,13 +34,14 @@ const RUN_ALL_FIELDS = [...RUN_REQUIRED_FIELDS, ...RUN_OPTIONAL_FIELDS];
 const RUN_FIELD_DEFAULTS = { pace_groups: 'All levels welcome' };
 const TIME_24H_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// Allows super admins through unconditionally; club admins only if they
-// administer the :id club. Must run after requireAuth.
+// Allows super admins through unconditionally; anyone else only if they
+// administer the :id club. That's decided by club_admins alone, not by the
+// token's role: a token issued before the user was made an admin still says
+// 'user' until they next log in. Must run after requireAuth.
 async function requireClubAccess(req, res, next) {
   const clubId = Number(req.params.id);
   if (!Number.isInteger(clubId)) return res.status(400).json({ error: 'Invalid club id' });
   if (req.user.role === 'super_admin') return next();
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Insufficient permissions' });
 
   try {
     const { rows } = await pool.query(
@@ -66,14 +67,21 @@ const CLUB_RUN_COUNT_COLUMN = `
   (SELECT COUNT(*)::int FROM run_metadata r WHERE r.club_id = clubs.id) AS run_count
 `;
 
+const CLUB_PENDING_COUNT_COLUMN = `
+  (SELECT COUNT(*)::int FROM club_join_requests cjr
+   WHERE cjr.club_id = clubs.id AND cjr.status = 'pending') AS pending_count
+`;
+
 // GET /api/clubs — list clubs, optionally filtered by ?search= (name, short name, city, state, country, description).
-// This route is public, so each club's admins and run count are included only
-// for super admins.
+// This route is public, so each club's admins, run count, and pending
+// join-request count are included only for super admins.
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const search = (req.query.search || '').trim();
     const params = [];
-    const columns = req.user?.role === 'super_admin' ? `*, ${CLUB_ADMINS_COLUMN}, ${CLUB_RUN_COUNT_COLUMN}` : '*';
+    const columns = req.user?.role === 'super_admin'
+      ? `*, ${CLUB_ADMINS_COLUMN}, ${CLUB_RUN_COUNT_COLUMN}, ${CLUB_PENDING_COUNT_COLUMN}`
+      : '*';
     let sql = `SELECT ${columns} FROM clubs`;
     if (search) {
       params.push(`%${search}%`);
@@ -176,6 +184,19 @@ router.delete('/:id', requireAuth, requireRole('super_admin'), async (req, res) 
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid club id' });
   try {
+    // run_metadata.club_id has no ON DELETE action, so the database refuses to
+    // delete a club that still has runs. Say so in plain words instead.
+    const { rows: runRows } = await pool.query(
+      'SELECT COUNT(*)::int AS count FROM run_metadata WHERE club_id = $1',
+      [id]
+    );
+    const runCount = runRows[0].count;
+    if (runCount > 0) {
+      return res.status(409).json({
+        error: `This club still has ${runCount} run${runCount === 1 ? '' : 's'}. Delete ${runCount === 1 ? 'it' : 'them'} first.`,
+      });
+    }
+
     const { rows } = await pool.query('DELETE FROM clubs WHERE id = $1 RETURNING id', [id]);
     if (rows.length === 0) return res.status(404).json({ error: 'Club not found' });
     res.status(204).end();
@@ -443,22 +464,6 @@ router.delete('/:id/members/:userId', requireAuth, requireClubAccess, async (req
     }
 
     res.status(204).end();
-  } catch (err) {
-    console.error('Database error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/clubs/:id/stats — super admin, or an admin of this club
-router.get('/:id/stats', requireAuth, requireClubAccess, async (req, res) => {
-  const clubId = Number(req.params.id);
-  try {
-    const { rows } = await pool.query(
-      'SELECT weekday, COUNT(*)::int AS count FROM run_metadata WHERE club_id = $1 GROUP BY weekday',
-      [clubId]
-    );
-    const totalRuns = rows.reduce((sum, r) => sum + r.count, 0);
-    res.json({ totalRuns, runsByDay: rows });
   } catch (err) {
     console.error('Database error:', err.message);
     res.status(500).json({ error: err.message });

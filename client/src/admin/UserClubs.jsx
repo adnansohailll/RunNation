@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { useAuth, authFetch } from "../auth/useAuth.js";
 import { useToast } from "../toast/useToast.js";
-import { IconX, IconSearch, IconUserPlus } from "../icons.jsx";
+import { IconSearch, IconUserPlus } from "../icons.jsx";
 import { clubAddress } from "../utils.jsx";
-import "../auth/auth.css";
-import "./admin.css";
+import Modal from "./Modal.jsx";
 
 export default function UserClubs({ user, onClose, onChange }) {
   const { token } = useAuth();
@@ -75,84 +74,73 @@ export default function UserClubs({ user, onClose, onChange }) {
   };
 
   return (
-    <div className="admin-modal-backdrop" onClick={onClose}>
-      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-modal-header">
-          <h2>Clubs — {user.name || user.email}</h2>
-          <button type="button" className="admin-modal-close" onClick={onClose} aria-label="Close">
-            <IconX />
-          </button>
+    <Modal title={`Clubs run by ${user.name || user.email}`} onClose={onClose}>
+      {error && <div className="h-error adm-error" role="alert">{error}</div>}
+
+      <div className="adm-field">
+        <label className="adm-label" htmlFor="club-search">Assign a club</label>
+        <div className="adm-input">
+          <IconSearch />
+          <input
+            type="text"
+            id="club-search"
+            placeholder="Search clubs by name or location…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
-
-        {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
-
-        <div className="auth-field">
-          <label className="auth-label">Assign club</label>
-          <div className="auth-input-wrap">
-            <IconSearch />
-            <input
-              type="text"
-              className="auth-input"
-              placeholder="Search clubs by name or location…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        {search.trim() && (
+          <div className="adm-results">
+            {searching ? (
+              <p className="adm-results-empty">Searching…</p>
+            ) : candidates.length === 0 ? (
+              <p className="adm-results-empty">No matching clubs.</p>
+            ) : (
+              candidates.map((c) => (
+                <button
+                  type="button"
+                  key={c.id}
+                  className="adm-result"
+                  onClick={() => addClub(c)}
+                  disabled={adding === c.id}
+                >
+                  <span>
+                    <strong>{c.name}</strong>
+                    <span>{clubAddress(c)}</span>
+                  </span>
+                  <IconUserPlus />
+                </button>
+              ))
+            )}
           </div>
-          {search.trim() && (
-            <div className="admin-search-results">
-              {searching ? (
-                <p className="admin-search-empty">Searching…</p>
-              ) : candidates.length === 0 ? (
-                <p className="admin-search-empty">No matching clubs.</p>
-              ) : (
-                candidates.map((c) => (
-                  <button
-                    type="button"
-                    key={c.id}
-                    className="admin-search-result"
-                    onClick={() => addClub(c)}
-                    disabled={adding === c.id}
-                  >
-                    <span>
-                      <strong>{c.name}</strong>
-                      <span className="admin-search-result-email">{clubAddress(c)}</span>
-                    </span>
-                    <IconUserPlus />
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="auth-field">
-          <label className="auth-label">Current clubs</label>
-          {clubs.length === 0 ? (
-            <p className="admin-chip-empty">Not assigned to any club yet.</p>
-          ) : (
-            <ul className="admin-admin-list">
-              {clubs.map((c) => (
-                <li key={c.id} className="admin-admin-list-item">
-                  <span><strong>{c.name}</strong></span>
-                  <button
-                    type="button"
-                    className="admin-icon-btn danger"
-                    onClick={() => removeClub(c.id, c.name)}
-                    disabled={removing === c.id}
-                    aria-label={`Remove ${c.name}`}
-                  >
-                    <IconX />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="admin-modal-actions">
-          <button type="button" className="admin-btn-secondary" onClick={onClose}>Close</button>
-        </div>
+        )}
       </div>
-    </div>
+
+      <div className="adm-field">
+        <span className="adm-label">Current clubs</span>
+        {clubs.length === 0 ? (
+          <p className="adm-hint">Not assigned to any club yet.</p>
+        ) : (
+          <ul className="adm-list">
+            {clubs.map((c) => (
+              <li key={c.id} className="adm-list-item">
+                <span><strong>{c.name}</strong></span>
+                <button
+                  type="button"
+                  className="adm-btn is-danger"
+                  onClick={() => removeClub(c.id, c.name)}
+                  disabled={removing === c.id}
+                  aria-label={`Remove ${c.name}`}
+                >Remove</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="adm-modal-actions">
+        <button type="button" className="adm-btn" onClick={onClose}>Done</button>
+      </div>
+    </Modal>
   );
 }

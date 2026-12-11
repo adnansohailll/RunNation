@@ -7,7 +7,9 @@ export default function Shop() {
       title="Shop"
       accent="violet"
       icon={<IconShop />}
-      headline="Gear up — the RunNation shop is coming."
+      headline="Gear up."
+      highlight="The shop is coming."
+      note="Fresh gear loading"
       text="Tees, caps, and race-day essentials for the runners and clubs who make every week count."
       features={[
         "RunNation tees, caps, and run gear",

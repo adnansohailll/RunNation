@@ -12,13 +12,12 @@ export default function TimeSelect({ id, value, onChange, required }) {
   // A saved time may not fall on a 5-minute step; keep it selectable.
   const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
 
-  const set =(next) => onChange(to24hString(next.hour ?? hour, next.minute ?? minute, next.period ?? period));
+  const set = (next) => onChange(to24hString(next.hour ?? hour, next.minute ?? minute, next.period ?? period));
 
   return (
-    <div className="time-select" role="group" aria-labelledby={id ? `${id}-label` : undefined}>
+    <div className="adm-time" role="group" aria-labelledby={id ? `${id}-label` : undefined}>
       <select
         id={id}
-        className="auth-input time-select-part"
         value={hour}
         onChange={(e) => set({ hour: Number(e.target.value) })}
         required={required}
@@ -28,9 +27,8 @@ export default function TimeSelect({ id, value, onChange, required }) {
           <option key={h} value={h}>{h}</option>
         ))}
       </select>
-      <span className="time-select-colon">:</span>
+      <span>:</span>
       <select
-        className="auth-input time-select-part"
         value={minute}
         onChange={(e) => set({ minute: e.target.value })}
         required={required}
@@ -41,7 +39,6 @@ export default function TimeSelect({ id, value, onChange, required }) {
         ))}
       </select>
       <select
-        className="auth-input time-select-part time-select-period"
         value={period}
         onChange={(e) => set({ period: e.target.value })}
         required={required}

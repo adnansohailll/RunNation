@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, authFetch } from "./auth/useAuth.js";
+import "./comments.css";
 import { IconImage, IconThumbsUp, IconTrash, IconX } from "./icons.jsx";
+import { ClubAvatar } from "./ClubCard.jsx";
+import { longDate, shortDate } from "./runUtils.js";
 import { compressImage, uploadAudioToCloudinary, uploadToCloudinary } from "./uploadMedia.js";
 import PhotoGrid from "./PhotoGrid.jsx";
 import PhotoLightbox from "./PhotoLightbox.jsx";
@@ -15,10 +18,7 @@ const DEFAULT_REACTION = "👍";
 const REACTION_LABELS = { "👍": "Like", "❤️": "Love", "😂": "Haha", "😮": "Wow", "😢": "Sad", "🙏": "Thankful" };
 
 const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-
-const formatOccurrenceDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 let nextPhotoId = 0;
 
@@ -78,13 +78,14 @@ function CommentRow({
   return (
     <div className={`comment-item${depth > 0 ? " comment-item-reply" : ""}`}>
       <div className="comment-item-header">
+        <ClubAvatar id={comment.user_id} name={comment.user_name || "Anonymous"} size="sm" />
         <span className="comment-author">{comment.user_name || "Anonymous"}</span>
         <span className="comment-date">{formatDate(comment.created_at)}</span>
         {user && (user.id === comment.user_id || user.role === "super_admin") && (
           <button
             type="button"
             className="comment-delete-btn"
-            onClick={() => onDelete(comment.id)}
+            onClick={() => onDelete(comment)}
             aria-label="Delete comment"
           >
             <IconTrash />
@@ -184,7 +185,7 @@ function CommentRow({
           />
           <button
             type="submit"
-            className="comment-reply-submit"
+            className="h-btn h-btn-primary comment-reply-submit"
             disabled={replySubmitting || !replyBody.trim()}
           >
             {replySubmitting ? "Posting…" : "Reply"}
@@ -221,7 +222,11 @@ function CommentRow({
   );
 }
 
-export default function RunComments({ runId, occurrenceDate, onPosted, refreshKey }) {
+/* A run's discussion. `date` is the run day picked above; with `onlyDate` set,
+   just that day's comments show. New comments normally go to the next run day
+   (the server works that out); `postDate` pins them to another upcoming one. */
+export default function RunComments({ runId, date, onlyDate, onScope, postDate, nextDate, onPosted, refreshKey }) {
+  const occurrenceDate = onlyDate ? date : null;
   const { user, token } = useAuth();
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -246,44 +251,57 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
   // Sent with a Bearer header (not authFetch, since a missing token here just
   // means an anonymous view, not an error) so optionalAuth can attach each
   // comment's myReaction for the current viewer.
-  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+  const fetchPage = useCallback((offset) =>
+    fetch(
+      `/api/runs/${runId}/comments?limit=${PAGE_SIZE}&offset=${offset}${occurrenceDate ? `&date=${occurrenceDate}` : ""}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    ).then((res) => (res.ok ? res.json() : Promise.reject(new Error("Comments couldn’t load right now.")))),
+  [runId, occurrenceDate, token]);
 
-  const loadComments = useCallback(() => {
+  // Which list is being shown. refreshKey is bumped by the note offered after
+  // an RSVP, which posts a comment from outside this component.
+  const listKey = `${occurrenceDate}|${token}|${refreshKey}`;
+  const [prevListKey, setPrevListKey] = useState(listKey);
+  if (listKey !== prevListKey) {
+    setPrevListKey(listKey);
     setLoading(true);
-    const url = `/api/runs/${runId}/comments?limit=${PAGE_SIZE}${occurrenceDate ? `&date=${occurrenceDate}` : ""}`;
-    fetch(url, { headers: authHeaders })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load comments"))))
+    setError(null);
+  }
+
+  // Answers for a list that's no longer showing are dropped.
+  const currentList = useRef(null);
+  useEffect(() => {
+    currentList.current = listKey;
+    const isCurrent = () => currentList.current === listKey;
+    fetchPage(0)
       .then((data) => {
+        if (!isCurrent()) return;
         setComments(data.comments);
         setHasMore(data.hasMore);
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, occurrenceDate, token]);
-
-  // refreshKey isn't read inside loadComments — it's purely a trigger bumped
-  // by the calendar's per-date comment prompt after it posts.
-  useEffect(() => {
-    loadComments();
-  }, [loadComments, refreshKey]);
+      .catch((err) => isCurrent() && setError(err.message))
+      .finally(() => isCurrent() && setLoading(false));
+  }, [fetchPage, listKey]);
 
   // Using the current comment count as the offset (rather than a separately
   // tracked page number) keeps this correct even if a comment was added or
   // deleted locally since the last page load.
   const loadMore = useCallback(() => {
     setLoadingMore(true);
-    const url = `/api/runs/${runId}/comments?limit=${PAGE_SIZE}&offset=${comments.length}${occurrenceDate ? `&date=${occurrenceDate}` : ""}`;
-    fetch(url, { headers: authHeaders })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load more comments"))))
+    const isCurrent = () => currentList.current === listKey;
+    fetchPage(comments.length)
       .then((data) => {
+        if (!isCurrent()) return;
         setComments((cs) => [...cs, ...data.comments]);
         setHasMore(data.hasMore);
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        if (!isCurrent()) return;
+        setError(err.message);
+        setHasMore(false); // or the still-visible end of the list would retry forever
+      })
       .finally(() => setLoadingMore(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, occurrenceDate, comments.length, token]);
+  }, [fetchPage, comments.length, listKey]);
 
   // Fetch the next page once the sentinel below the list scrolls into view.
   useEffect(() => {
@@ -392,6 +410,7 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
           photo_urls: photoUrls,
           voice_note_url: voiceNoteUrl,
           voice_note_duration: voiceNoteUrl ? pendingVoiceNote.duration : null,
+          ...(postDate ? { occurrence_date: postDate } : {}),
         }),
       });
       setComments((cs) => [data.comment, ...cs]);
@@ -399,10 +418,9 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
       pendingPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       setPendingPhotos([]);
       removePendingVoiceNote();
-      // The comment is always bucketed to whichever occurrence is next as of
-      // now, which may not be the thread currently filtered — let the parent
-      // clear the filter so it's visible right away.
-      onPosted?.();
+      // The comment may belong to a different day than the one being shown —
+      // let the parent widen the list so it's visible right away.
+      onPosted?.(data.comment.occurrence_date);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -410,7 +428,9 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
     }
   };
 
-  const handleDelete = async (commentId) => {
+  const handleDelete = async ({ id: commentId, replies }) => {
+    const what = replies?.length ? "this comment and its replies" : "this comment";
+    if (!window.confirm(`Delete ${what}? This can’t be undone.`)) return;
     setError(null);
     try {
       await authFetch(`/api/runs/${runId}/comments/${commentId}`, token, { method: "DELETE" });
@@ -470,12 +490,24 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
 
   return (
     <div className="comments-section">
-      <h2 className="section-title" style={{ fontSize: "1.05rem" }}>
-        {occurrenceDate ? `Comments for ${formatOccurrenceDate(occurrenceDate)}` : "Comments"}
-        {commentCount > 0 ? ` (${commentCount})` : ""}
-      </h2>
+      <div className="comments-head">
+        <h2 className="h-h2">
+          Run talk
+          {!loading && commentCount > 0 && <em>{commentCount}{hasMore ? "+" : ""}</em>}
+        </h2>
+        {date && (
+          <div className="h-tabs" role="group" aria-label="Which comments to show">
+            <button type="button" className={onlyDate ? "" : "active"} aria-pressed={!onlyDate} onClick={() => onScope(false)}>
+              All comments
+            </button>
+            <button type="button" className={onlyDate ? "active" : ""} aria-pressed={onlyDate} onClick={() => onScope(true)}>
+              {shortDate(date)} only
+            </button>
+          </div>
+        )}
+      </div>
 
-      {error && <div className="error-box" style={{ marginTop: 12 }}>{error}</div>}
+      {error && <div className="h-error" role="alert">{error}</div>}
 
       {token ? (
         <form
@@ -523,6 +555,7 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
 
           <textarea
             className="comment-textarea"
+            aria-label="Your comment"
             placeholder="Share a tip, ask a question, or leave a note for this run…"
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -553,11 +586,14 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
               {!pendingVoiceNote && (
                 <VoiceRecorder onRecorded={handleVoiceRecorded} onError={setError} />
               )}
+              {(postDate || nextDate) && (
+                <span className="comment-form-for">For {shortDate(postDate || nextDate)}</span>
+              )}
             </div>
 
             <button
               type="submit"
-              className="comment-submit-btn"
+              className="h-btn h-btn-primary comment-submit-btn"
               disabled={busy || (!body.trim() && pendingPhotos.length === 0 && !pendingVoiceNote)}
             >
               {uploading ? "Uploading…" : submitting ? "Posting…" : "Post comment"}
@@ -565,15 +601,17 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
           </div>
         </form>
       ) : (
-        <p className="status-text comment-login-prompt">
-          <Link to="/login">Log in</Link> to leave a comment.
+        <p className="comment-login-prompt">
+          <Link to="/login" state={{ from: `/run/${runId}` }}>Log in</Link> to join the conversation.
         </p>
       )}
 
       {loading ? (
-        <p className="status-text loading">Loading comments…</p>
+        <p className="comments-quiet" role="status">Loading comments…</p>
       ) : comments.length === 0 ? (
-        <p className="status-text">No comments yet — be the first to leave one.</p>
+        <p className="comments-quiet">
+          {error ? null : onlyDate ? `No comments for ${longDate(date)} yet.` : "No comments yet. Be the first to leave one."}
+        </p>
       ) : (
         <ul className="comment-list">
           {comments.map((c, i) => {
@@ -586,7 +624,7 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
               return (
                 <li key={c.id} className="comment-list-entry">
                   {showDivider && (
-                    <div className="comment-date-divider">{formatOccurrenceDate(c.occurrence_date)}</div>
+                    <div className="comment-date-divider">{longDate(c.occurrence_date)}</div>
                   )}
                   <div className="comment-system-line">{c.body}</div>
                 </li>
@@ -596,7 +634,7 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
             return (
               <li key={c.id} className="comment-list-entry">
                 {showDivider && (
-                  <div className="comment-date-divider">{formatOccurrenceDate(c.occurrence_date)}</div>
+                  <div className="comment-date-divider">{longDate(c.occurrence_date)}</div>
                 )}
                 <CommentRow
                   comment={c}
@@ -624,7 +662,7 @@ export default function RunComments({ runId, occurrenceDate, onPosted, refreshKe
 
       {!loading && hasMore && (
         <div ref={sentinelRef} className="comment-load-more-sentinel">
-          {loadingMore && <p className="status-text loading">Loading more comments…</p>}
+          {loadingMore && <p className="comments-quiet">Loading more comments…</p>}
         </div>
       )}
 

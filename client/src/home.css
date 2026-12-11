@@ -1,7 +1,9 @@
 /* ============================================================
    HOME / LANDING PAGE
    Everything is scoped under .home so the rest of the app keeps
-   its own look. Palette: "energy" accents on deep ink.
+   its own look. The clubs, runs, and auth pages also use .home,
+   each adding its own pieces in its own CSS file.
+   Palette: "energy" accents on deep ink.
    ============================================================ */
 
 .home {
@@ -267,6 +269,16 @@
 .home .h-btn-ghost:hover {
   border-color: #fff;
   background: rgba(255, 255, 255, 0.08);
+}
+
+.home .h-btn-line {
+  border-color: var(--h-text);
+  color: var(--h-text);
+}
+
+.home .h-btn-line:hover {
+  background: var(--h-text);
+  color: var(--h-bg);
 }
 
 /* ---- Skeletons ---- */
@@ -803,6 +815,15 @@
   font-size: 0.64rem;
   font-weight: 600;
   color: var(--h-muted);
+}
+
+.home .h-run-time em {
+  font-style: normal;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--h-flame-ink);
 }
 
 .home .h-run-body {
@@ -1350,6 +1371,97 @@
 }
 
 /* ==============================================================
+   RACE BIB (login, signup, and coming soon pages)
+   ============================================================== */
+.home .h-bib {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  max-width: 360px;
+  margin: 8px 0 0 6px;
+  background: var(--h-surface);
+  border: 2px solid var(--h-text);
+  border-radius: 18px;
+  box-shadow: 8px 8px 0 var(--acc, var(--h-pink));
+  text-align: center;
+  transform: rotate(-2.5deg);
+}
+
+/* Pin holes */
+.home .h-bib::before,
+.home .h-bib::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--h-text);
+  background: var(--h-soft);
+}
+
+.home .h-bib::before { left: 14px; }
+.home .h-bib::after  { right: 14px; }
+
+.home .h-bib-label,
+.home .h-bib-note {
+  font-family: var(--h-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.home .h-bib-label {
+  padding: 11px 36px;
+  border-radius: 15px 15px 0 0;
+  background: var(--h-flame-tint);
+  color: var(--h-flame-ink);
+}
+
+/* Sized so the name always fits the bib: --chars is its length */
+.home .h-bib-name {
+  display: grid;
+  place-items: center;
+  height: 118px;
+  padding: 0 14px;
+  font-size: min(88px, calc(112cqw / var(--chars)));
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.home .h-bib-note {
+  padding: 0 16px 16px;
+  color: var(--h-muted);
+}
+
+/* A section's icon, pinned to the corner like a sticker */
+.home .h-bib-icon {
+  position: absolute;
+  right: -22px;
+  bottom: -22px;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--h-text);
+  border-radius: 50%;
+  background: var(--acc-tint, var(--h-surface));
+  background: color-mix(in srgb, var(--acc, var(--h-pink)) 22%, var(--h-surface));
+  color: var(--acc-ink, var(--h-text));
+}
+
+.home .h-bib-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* ==============================================================
    RESPONSIVE
    ============================================================== */
 @media (max-width: 1024px) {
@@ -1426,6 +1538,7 @@
     padding-left: 18px;
     padding-right: 18px;
     scroll-snap-type: x mandatory;
+    scroll-padding-left: 18px;
   }
 
   .home .h-day {

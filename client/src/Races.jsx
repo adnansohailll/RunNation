@@ -7,7 +7,9 @@ export default function Races() {
       title="Races"
       accent="flame"
       icon={<IconRoute />}
-      headline="The race calendar is almost at the start line."
+      headline="The race calendar"
+      highlight="is almost here."
+      note="Training in progress"
       text="Soon you’ll find local 5Ks, 10Ks, half marathons and marathons — with dates, distances, and the clubs training for them."
       features={[
         "Races by city, date, and distance",
