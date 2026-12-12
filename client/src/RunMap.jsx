@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import "./home.css";
-import { IconArrowRight, IconMap } from "./icons.jsx";
+import { IconMap } from "./icons.jsx";
 import { formatTime12h, loadGoogleMaps } from "./utils.jsx";
 import { runWhere } from "./runUtils.js";
 
@@ -54,6 +53,10 @@ const pinIcon = (maps, active) => {
 
 const METERS_PER_MILE = 1609.34;
 
+/* Set once Google turns the key down (over its daily limit, billing, and so
+   on), so other pages don't ask again until the site is reloaded. */
+let mapsRefused = false;
+
 /* Pins for `runs`, with the `activeId` run highlighted. `center` ({ lat, lng })
    and `radiusMiles` draw the area being searched. `singleZoom` is how close to
    zoom in when there's only one pin. */
@@ -64,29 +67,55 @@ export default function RunMap({ runs, activeId, center = null, radiusMiles = 0,
   const markersRef = useRef(new Map());
   const fitRef     = useRef(() => {});
   const [ready, setReady]   = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(mapsRefused);
 
-  /* Create the map once the Maps script is loaded */
+  /* Create the map the first time it's about to be seen. Google counts every
+     map created against a daily limit, so ones nobody scrolls to, or that are
+     hidden behind the list on phones, shouldn't use it up. */
   useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
     let cancelled = false;
-    loadGoogleMaps()
-      .then((maps) => {
-        if (cancelled || !elRef.current || mapRef.current) return;
-        mapRef.current = new maps.Map(elRef.current, {
-          center: { lat: 39.5, lng: -98.35 },
-          zoom: 4,
-          styles: isDark() ? DARK_MAP : LIGHT_MAP,
-          disableDefaultUI: true,
-          zoomControl: true,
-          gestureHandling: "cooperative",
+
+    // Google reports a refused key only by putting its own error box inside
+    // the map; there's no callback for it.
+    const refusal = new MutationObserver(() => {
+      if (!el.querySelector(".dismissButton, .gm-err-container")) return;
+      refusal.disconnect();
+      mapsRefused = true;
+      setReady(false);
+      setFailed(true);
+    });
+
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      loadGoogleMaps()
+        .then((maps) => {
+          if (cancelled || mapRef.current) return;
+          refusal.observe(el, { childList: true, subtree: true });
+          mapRef.current = new maps.Map(el, {
+            center: { lat: 39.5, lng: -98.35 },
+            zoom: 4,
+            styles: isDark() ? DARK_MAP : LIGHT_MAP,
+            disableDefaultUI: true,
+            zoomControl: true,
+            gestureHandling: "cooperative",
+          });
+          infoRef.current = new maps.InfoWindow();
+          setReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) setFailed(true);
         });
-        infoRef.current = new maps.InfoWindow();
-        setReady(true);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => { cancelled = true; };
+    }, { rootMargin: "200px" });
+    seen.observe(el);
+
+    return () => {
+      cancelled = true;
+      seen.disconnect();
+      refusal.disconnect();
+    };
   }, []);
 
   /* Follow the site's light/dark toggle */
@@ -216,13 +245,15 @@ export default function RunMap({ runs, activeId, center = null, radiusMiles = 0,
 
   return (
     <div className="h-map">
-      <div ref={elRef} className="h-map-canvas" />
-      {failed && (
-        <div className="h-map-fallback">
+      {/* Keys keep React from reusing the map's element, with Google's error
+          box still inside it, for the message */}
+      {failed ? (
+        <div key="message" className="h-map-fallback">
           <IconMap />
-          <p>The map couldn’t load right now.</p>
-          <Link to="/runs" className="h-textlink">Browse runs as a list <IconArrowRight /></Link>
+          <p>The map isn’t available right now.</p>
         </div>
+      ) : (
+        <div key="map" ref={elRef} className="h-map-canvas" />
       )}
     </div>
   );
