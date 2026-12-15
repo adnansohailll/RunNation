@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { p, renderEmail } from './emailTemplate.js';
+import { p, plain, renderEmail } from './emailTemplate.js';
 
 let transporter = null;
 
@@ -170,6 +170,49 @@ export async function sendClubMembershipRemovedEmail({ to, name, clubName }) {
     return { sent: true };
   } catch (err) {
     console.error('Failed to send membership-removed email:', err.message);
+    return { sent: false };
+  }
+}
+
+// Everyone who receives messages from the /contact page. CONTACT_RECIPIENTS
+// (comma-separated) overrides this list without a code change.
+const CONTACT_RECIPIENTS = (process.env.CONTACT_RECIPIENTS ||
+  'umer@solutionserp.com,aamir@vedaray.com,adnansohailll@gmail.com')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+// Forwards a /contact form message to the RunNation team. Reply-To is the
+// sender, so hitting Reply answers them directly. Unlike the others, the
+// caller needs to know whether it went: { sent: false } means the message
+// was lost and the visitor should be told.
+export async function sendContactEmail({ name, email, topic, message }) {
+  const t = getTransporter();
+  if (!t) {
+    console.warn(`SMTP not configured — contact message from ${name} <${email}> (${topic}):\n${message}`);
+    return { sent: false };
+  }
+
+  try {
+    await t.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: CONTACT_RECIPIENTS,
+      replyTo: { name, address: email },
+      subject: `[RunNation contact] ${topic} from ${name}`,
+      ...renderEmail({
+        heading: 'New message from the contact page',
+        name: 'RunNation team',
+        paragraphs: [
+          p`From ${name} (${email})`,
+          p`Topic: ${topic}`,
+          plain(message),
+        ],
+        footnote: 'Reply to this email to answer them directly.',
+      }),
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send contact email:', err.message);
     return { sent: false };
   }
 }

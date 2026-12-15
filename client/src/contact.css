@@ -1,0 +1,47 @@
+/* ============================================================
+   CONTACT — the form's select and textarea. Everything else
+   comes from auth-pages.css (shared page frame and fields).
+   ============================================================ */
+
+.home .a-input select,
+.home .a-input textarea {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem; /* below 16px, iOS zooms in on focus */
+  color: var(--h-text);
+}
+
+.home .a-input select {
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.home .a-input select option {
+  background: var(--h-surface);
+  color: var(--h-text);
+}
+
+.home .a-input textarea {
+  padding: 12px 0;
+  min-height: 140px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.home .a-input textarea::placeholder {
+  color: var(--h-muted);
+  opacity: 0.8;
+}
+
+/* Spam trap: off screen rather than display:none, which some bots skip */
+.home .ct-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

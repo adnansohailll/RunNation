@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import "./home.css";
 import "./clubs.css";
-import { IconSearch, IconUsers, IconX } from "./icons.jsx";
+import { IconArrowLeft, IconArrowRight, IconSearch, IconUsers, IconX } from "./icons.jsx";
 import { errorMessage, timePeriod, WEEKDAYS } from "./utils.jsx";
 import { DAYS, DAY_ACCENTS, enrichClubs, plural, rankCities } from "./clubUtils.js";
 import { listOr, PERIODS } from "./runUtils.js";
@@ -17,6 +17,20 @@ const SORTS = [
 ];
 
 const CITY_PILLS = 6;
+const PAGE_SIZE = 15;
+
+/* Page numbers to show: the first, the last, and the current one with its
+   neighbours; null marks a gap. 1 … 4 5 6 … 12 */
+const pageList = (page, count) => {
+  const keep = [...new Set([1, page - 1, page, page + 1, count])]
+    .filter((n) => n >= 1 && n <= count)
+    .sort((a, b) => a - b);
+  return keep.flatMap((n, i) => {
+    const prev = keep[i - 1];
+    if (prev === undefined || n === prev + 1) return [n];
+    return n === prev + 2 ? [prev + 1, n] : [null, n];
+  });
+};
 
 /* Lowercase and strip accents, so "montreal" finds "Montréal" */
 const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -76,10 +90,11 @@ export default function Clubs() {
   const search = query.trim();
 
   /* Starts from the live URL, not this render's copy, so two quick clicks
-     don't undo each other. */
+     don't undo each other. Any filter or sort change goes back to page 1. */
   const updateParam = (name, values) => {
     const next = new URLSearchParams(window.location.search);
     next.delete(name);
+    next.delete("page");
     values.forEach((v) => next.append(name, v));
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
@@ -115,6 +130,22 @@ export default function Clubs() {
     () => searched.filter((c) => runsWhen(c, days, period)).sort(sort.compare),
     [searched, days, period, sort]
   );
+
+  /* Pages: the page lives in the URL (?page=2) so the back button and a
+     shared link land on the same page. Out-of-range values are clamped. */
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  const page = Math.min(pageCount, Math.max(1, parseInt(searchParams.get("page"), 10) || 1));
+  const pageStart = (page - 1) * PAGE_SIZE;
+  const shown = results.slice(pageStart, pageStart + PAGE_SIZE);
+  const resultsRef = useRef(null);
+
+  const goToPage = (n) => {
+    const next = new URLSearchParams(window.location.search);
+    if (n === 1) next.delete("page");
+    else next.set("page", String(n));
+    setSearchParams(next, { preventScrollReset: true });
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const todayFull = WEEKDAYS[new Date().getDay()].full;
   const filtered = Boolean(search) || days.size > 0 || period !== "all";
@@ -229,7 +260,7 @@ export default function Clubs() {
                 })}
               </div>
 
-              <div className="c-results-head">
+              <div className="c-results-head" ref={resultsRef}>
                 <p className="c-results-count" role="status">
                   <strong>{loading ? "Loading clubs…" : plural(results.length, "club")}</strong>
                   {!loading && summary && <span> {summary}</span>}
@@ -266,9 +297,56 @@ export default function Clubs() {
                   </p>
                 </div>
               ) : (
-                <div className="c-grid">
-                  {results.map((club) => <ClubCard key={club.id} club={club} highlightDays={days} />)}
-                </div>
+                <>
+                  <div className="c-grid">
+                    {shown.map((club) => <ClubCard key={club.id} club={club} highlightDays={days} />)}
+                  </div>
+
+                  {pageCount > 1 && (
+                    <nav className="c-pager" aria-label="Club pages">
+                      <p className="c-pager-range">
+                        Showing <strong>{pageStart + 1}–{pageStart + shown.length}</strong> of {results.length}
+                      </p>
+                      <div className="c-pager-controls">
+                        <button
+                          type="button"
+                          className="c-pager-step"
+                          disabled={page === 1}
+                          onClick={() => goToPage(page - 1)}
+                        >
+                          <IconArrowLeft /> <span>Prev</span>
+                        </button>
+                        <ol>
+                          {pageList(page, pageCount).map((n, i) =>
+                            n === null ? (
+                              <li key={`gap-${i}`} className="c-pager-gap" aria-hidden="true">…</li>
+                            ) : (
+                              <li key={n}>
+                                <button
+                                  type="button"
+                                  className={n === page ? "active" : ""}
+                                  aria-current={n === page ? "page" : undefined}
+                                  aria-label={`Page ${n}`}
+                                  onClick={() => goToPage(n)}
+                                >
+                                  {n}
+                                </button>
+                              </li>
+                            )
+                          )}
+                        </ol>
+                        <button
+                          type="button"
+                          className="c-pager-step"
+                          disabled={page === pageCount}
+                          onClick={() => goToPage(page + 1)}
+                        >
+                          <span>Next</span> <IconArrowRight />
+                        </button>
+                      </div>
+                    </nav>
+                  )}
+                </>
               )}
             </>
           )}

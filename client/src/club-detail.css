@@ -172,15 +172,8 @@
   flex-direction: column;
   padding: 34px 26px 22px;
   background: var(--h-surface);
-  border: 2px solid var(--h-text);
+  border: 1px solid var(--h-line);
   border-radius: 20px;
-  box-shadow: 8px 8px 0 var(--acc);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.home .d-next:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 11px 11px 0 var(--acc);
 }
 
 /* Bib pin holes */
@@ -192,7 +185,7 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 2px solid var(--h-text);
+  border: 1px solid var(--h-line);
   background: var(--h-soft);
 }
 
@@ -276,11 +269,6 @@
 .home .d-next-go svg {
   width: 15px;
   height: 15px;
-  transition: transform 0.2s ease;
-}
-
-.home .d-next:hover .d-next-go svg {
-  transform: translateX(4px);
 }
 
 /* ---- Schedule ---- */
@@ -403,10 +391,6 @@
     width: 76px;
     height: 76px;
     font-size: 1.5rem;
-  }
-
-  .home .d-next {
-    margin-right: 8px; /* room for the offset shadow */
   }
 
   .home .d-next-time {

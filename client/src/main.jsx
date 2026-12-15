@@ -14,6 +14,9 @@ import Instructors from './Instructors.jsx'
 import Shop from './Shop.jsx'
 import Exchange from './Exchange.jsx'
 import NotFound from './NotFound.jsx'
+import Privacy from './Privacy.jsx'
+import Terms from './Terms.jsx'
+import Contact from './Contact.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { ToastProvider } from './toast/ToastProvider.jsx'
 import RequireRole from './auth/RequireRole.jsx'
@@ -42,6 +45,9 @@ createRoot(document.getElementById('root')).render(
               <Route path="instructors" element={<Instructors />} />
               <Route path="shop" element={<Shop />} />
               <Route path="exchange" element={<Exchange />} />
+              <Route path="privacy" element={<Privacy />} />
+              <Route path="terms" element={<Terms />} />
+              <Route path="contact" element={<Contact />} />
               <Route path="login" element={<Login />} />
               <Route path="signup" element={<Signup />} />
               <Route path="activate" element={<Activate />} />

@@ -1,0 +1,191 @@
+/* ============================================================
+   LEGAL PAGES — Privacy Policy and Terms and Conditions.
+   Builds on the .home design system in home.css.
+   ============================================================ */
+
+/* ---- Hero: shorter than the landing page ---- */
+.home .lg-hero {
+  padding: 64px 0 52px;
+}
+
+.home .lg-hero .h-wrap {
+  position: relative;
+}
+
+.home .lg-hero .h-h1 {
+  font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+  max-width: 760px;
+  text-wrap: balance;
+}
+
+.home .lg-hero .h-lede {
+  max-width: 620px;
+  margin-bottom: 18px;
+}
+
+.home .lg-updated {
+  color: var(--h-muted);
+}
+
+/* ---- Body: contents list + article ---- */
+.home .lg-body {
+  padding: 56px 0 96px;
+}
+
+.home .lg-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 64px;
+  align-items: start;
+}
+
+.home .lg-toc {
+  position: sticky;
+  top: 96px; /* below the 64px sticky header */
+}
+
+.home .lg-toc ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 2px solid var(--h-line);
+}
+
+.home .lg-toc a {
+  display: flex;
+  gap: 10px;
+  margin-left: -2px;
+  padding: 7px 0 7px 14px;
+  border-left: 2px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--h-muted);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.home .lg-toc a:hover {
+  color: var(--h-text);
+  border-left-color: var(--h-flame);
+}
+
+.home .lg-toc .h-mono {
+  padding-top: 2px;
+  color: var(--h-flame-ink);
+}
+
+.home .lg-article {
+  max-width: 760px;
+}
+
+.home .lg-section {
+  scroll-margin-top: 88px;
+  padding-bottom: 36px;
+  margin-bottom: 36px;
+  border-bottom: 1px solid var(--h-line);
+}
+
+.home .lg-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-weight: 800;
+  font-stretch: 104%;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+
+.home .lg-section h2 .h-mono {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--h-flame-ink);
+}
+
+.home .lg-section p,
+.home .lg-section li {
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--h-muted);
+}
+
+.home .lg-section p + p,
+.home .lg-section p + ul,
+.home .lg-section ul + p {
+  margin-top: 14px;
+}
+
+.home .lg-section ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home .lg-section li {
+  position: relative;
+  padding-left: 22px;
+}
+
+.home .lg-section li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.72em;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--h-flame);
+  transform: rotate(45deg);
+}
+
+.home .lg-section strong {
+  color: var(--h-text);
+  font-weight: 700;
+}
+
+.home .lg-article a:not(.h-textlink) {
+  color: var(--h-flame-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home .lg-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  background: var(--h-soft);
+  border: 1px solid var(--h-line);
+  border-radius: var(--h-radius);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 960px) {
+  .home .lg-hero {
+    padding: 44px 0 40px;
+  }
+
+  .home .lg-body {
+    padding: 40px 0 72px;
+  }
+
+  /* Contents list sits above the article as a plain block */
+  .home .lg-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .home .lg-toc {
+    position: static;
+    padding: 20px 22px;
+    background: var(--h-soft);
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-radius);
+  }
+}

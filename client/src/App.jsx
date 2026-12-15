@@ -189,9 +189,9 @@ function App() {
             © {new Date().getFullYear()} RunNation. All rights reserved.
           </p>
           <div className="footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Contact</a>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
+            <Link to="/contact">Contact</Link>
           </div>
         </div>
       </footer>

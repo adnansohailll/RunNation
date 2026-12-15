@@ -66,3 +66,10 @@ export const p = (strings, ...values) => ({
     ''
   ),
 });
+
+// A paragraph of plain text for renderEmail, shown as it is (not bold) and
+// keeping its line breaks. For longer text a person typed, like a message.
+export const plain = (value) => ({
+  text: String(value ?? ''),
+  html: escapeHtml(value).replace(/\r?\n/g, '<br>'),
+});

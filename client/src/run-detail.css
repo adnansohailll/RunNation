@@ -76,12 +76,7 @@
 }
 
 /* The club page's "next run" bib, but with controls inside instead of being
-   one big link, so it stays put on hover */
-.home .rd-bib:hover {
-  transform: none;
-  box-shadow: 8px 8px 0 var(--acc);
-}
-
+   one big link */
 .home .rd-bib-foot {
   display: flex;
   flex-direction: column;
