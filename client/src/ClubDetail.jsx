@@ -3,8 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import "./home.css";
 import "./club-detail.css";
 import {
-  IconArrowLeft, IconArrowRight, IconCalendar, IconCheckCircle, IconClock, IconMail, IconMapPin,
-  IconPhone, IconRoute, IconUserPlus,
+  IconArrowLeft, IconArrowRight, IconCalendar, IconCheckCircle, IconMail, IconMapPin,
+  IconPhone, IconRoute, IconUserPlus, IconX,
 } from "./icons.jsx";
 import { errorMessage, clubAddress, haversineMiles, WEEKDAYS } from "./utils.jsx";
 import { accentFor, DAYS, DAY_ACCENTS, enrichClubs, plural } from "./clubUtils.js";
@@ -56,7 +56,7 @@ const milesBetween = (a, b, clubs) => {
    HERO
    ================================================================ */
 
-function JoinAction({ club, token, joining, onJoin }) {
+function JoinAction({ club, token, joining, onJoin, onCancel }) {
   if (club.isMyClubAdmin) return null;
   if (!token) {
     return (
@@ -68,8 +68,14 @@ function JoinAction({ club, token, joining, onJoin }) {
   if (club.myRequestStatus === "approved") {
     return <span className="d-status acc-mint"><IconCheckCircle /> You’re a member</span>;
   }
+  /* Like a friend request: while it's waiting on an admin, the same button
+     offers to take it back. */
   if (club.myRequestStatus === "pending") {
-    return <span className="d-status acc-violet"><IconClock /> Join request pending</span>;
+    return (
+      <button type="button" className="h-btn h-btn-line" onClick={onCancel} disabled={joining}>
+        <IconX /> {joining ? "Cancelling…" : "Cancel request"}
+      </button>
+    );
   }
   return (
     <button type="button" className="h-btn h-btn-primary" onClick={onJoin} disabled={joining}>
@@ -106,7 +112,7 @@ function NextRunCard({ next }) {
   );
 }
 
-function ClubHero({ club, token, joining, onJoin }) {
+function ClubHero({ club, token, joining, onJoin, onCancel }) {
   const next = useMemo(() => nextRun(club.runs), [club.runs]);
   const website = websiteUrl(club.website);
   const spots = new Set(club.runs.map((r) => runWhere(r).toLowerCase()).filter(Boolean)).size;
@@ -127,7 +133,7 @@ function ClubHero({ club, token, joining, onJoin }) {
         {club.description && <p className="h-lede d-lede">{club.description}</p>}
 
         <div className="d-actions">
-          <JoinAction club={club} token={token} joining={joining} onJoin={onJoin} />
+          <JoinAction club={club} token={token} joining={joining} onJoin={onJoin} onCancel={onCancel} />
           {website && (
             <a className="h-btn h-btn-line" href={website} target="_blank" rel="noopener noreferrer">
               {websiteLabel(website)} <IconArrowRight />
@@ -342,6 +348,19 @@ export default function ClubDetail() {
     }
   };
 
+  const handleCancelRequest = async () => {
+    setJoining(true);
+    try {
+      await authFetch(`/api/clubs/${id}/join-requests/mine`, token, { method: "DELETE" });
+      setClub((c) => ({ ...c, myRequestStatus: null }));
+      showToast("Join request cancelled");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setJoining(false);
+    }
+  };
+
   const ready = !loading && !error && richClub;
 
   return (
@@ -364,7 +383,7 @@ export default function ClubDetail() {
               <Link to="/clubs" className="h-btn h-btn-primary">Browse all clubs</Link>
             </div>
           )}
-          {ready && <ClubHero club={richClub} token={token} joining={joining} onJoin={handleJoinRequest} />}
+          {ready && <ClubHero club={richClub} token={token} joining={joining} onJoin={handleJoinRequest} onCancel={handleCancelRequest} />}
         </div>
       </section>
 

@@ -375,6 +375,29 @@ router.post('/:id/join-requests', requireAuth, async (req, res) => {
   }
 });
 
+// DELETE /api/clubs/:id/join-requests/mine — the logged-in user withdraws
+// their own request while it's still pending. The row is deleted (as when a
+// member is removed), so asking again later starts a fresh request. Approved
+// or rejected requests are left alone.
+router.delete('/:id/join-requests/mine', requireAuth, async (req, res) => {
+  const clubId = Number(req.params.id);
+  if (!Number.isInteger(clubId)) return res.status(400).json({ error: 'Invalid club id' });
+
+  try {
+    const { rows } = await pool.query(
+      `DELETE FROM club_join_requests WHERE club_id = $1 AND user_id = $2 AND status = 'pending' RETURNING id`,
+      [clubId, req.user.id]
+    );
+    if (rows.length === 0) {
+      return res.status(409).json({ error: 'You don’t have a pending request for this club' });
+    }
+    res.status(204).end();
+  } catch (err) {
+    console.error('Database error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/clubs/:id/join-requests — super admin, or an admin of this club
 router.get('/:id/join-requests', requireAuth, requireClubAccess, async (req, res) => {
   const clubId = Number(req.params.id);
