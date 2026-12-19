@@ -17,6 +17,7 @@ import RunRow from "./RunRow.jsx";
 
 const RUN_LIST_LIMIT = 8;
 const TOP_CITY_TILES = 8;
+const CITIES_PER_REGION = 10;
 
 /* US Census regions, for the "more cities" columns. State values can be
    messy ("DC/VA"), so only the first 2-letter code is used. */
@@ -324,8 +325,11 @@ function CitySection({ loading, cities }) {
       if (!groups.has(r)) groups.set(r, []);
       groups.get(r).push(c);
     });
+    // Cities arrive sorted by club count, so each region keeps its busiest ones.
     const order = [...REGIONS.map((r) => r.name), "More places"];
-    return order.filter((n) => groups.has(n)).map((n) => ({ name: n, cities: groups.get(n) }));
+    return order
+      .filter((n) => groups.has(n))
+      .map((n) => ({ name: n, cities: groups.get(n).slice(0, CITIES_PER_REGION) }));
   }, [rest]);
 
   if (!loading && cities.length === 0) return null;
