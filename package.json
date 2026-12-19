@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "npm --prefix client install && npm --prefix client run build"
+    "build": "npm --prefix client install && npm --prefix client run build && npm run migrate",
+    "migrate": "node server/scripts/migrate.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

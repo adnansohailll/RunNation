@@ -601,7 +601,7 @@ router.put('/:id/runs/:runId', requireAuth, requireClubAccess, async (req, res) 
 
 // DELETE /api/clubs/:id/runs/:runId — super admin, or an admin of this club.
 // Cascades to that run's comments, attendance, and weather snapshots (see
-// init-schema.js's ON DELETE CASCADE on those tables' run_id).
+// the ON DELETE CASCADE (server/migrations/0001_baseline.sql) on those tables' run_id).
 router.delete('/:id/runs/:runId', requireAuth, requireClubAccess, async (req, res) => {
   const clubId = Number(req.params.id);
   const runId = Number(req.params.runId);

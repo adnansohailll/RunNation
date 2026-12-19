@@ -152,7 +152,7 @@ function hoursAroundStart(startTimes, hourlyRows, date) {
 // Past occurrences are served from run_weather_snapshots rather than the
 // live API, which only covers a rolling recent window and would otherwise
 // go blank once a date ages out of it. See run_weather_snapshots' comment
-// in init-schema.js for how that cache gets populated.
+// in server/migrations/0001_baseline.sql for how that cache gets populated.
 app.get('/api/runs/:id/weather', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid run id' });
