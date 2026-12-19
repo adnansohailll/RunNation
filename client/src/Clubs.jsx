@@ -36,7 +36,7 @@ const pageList = (page, count) => {
 const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const clubText = (c) =>
-  fold([c.short_name, c.name, c.description, [c.city, c.state, c.country].filter(Boolean).join(", ")].join(" "));
+  fold([c.name, c.description, [c.city, c.state, c.country].filter(Boolean).join(", ")].join(" "));
 
 /* Does the club have a run on one of these days, at this time of day?
    The same run has to satisfy both. */

@@ -9,7 +9,7 @@ import { geocodeAddress } from '../geocode.js';
 const router = Router();
 
 const REQUIRED_FIELDS = ['name', 'description', 'country', 'state', 'city'];
-const OPTIONAL_FIELDS = ['short_name', 'contact_email', 'contact_phone', 'website', 'meetup_day', 'meetup_time', 'logo_url'];
+const OPTIONAL_FIELDS = ['contact_email', 'contact_phone', 'website', 'meetup_day', 'meetup_time', 'logo_url'];
 const ALL_FIELDS = [...REQUIRED_FIELDS, ...OPTIONAL_FIELDS];
 
 function validateClubFields(body) {
@@ -72,7 +72,7 @@ const CLUB_PENDING_COUNT_COLUMN = `
    WHERE cjr.club_id = clubs.id AND cjr.status = 'pending') AS pending_count
 `;
 
-// GET /api/clubs — list clubs, optionally filtered by ?search= (name, short name, city, state, country, description).
+// GET /api/clubs — list clubs, optionally filtered by ?search= (name, city, state, country, description).
 // This route is public, so each club's admins, run count, and pending
 // join-request count are included only for super admins.
 router.get('/', optionalAuth, async (req, res) => {
@@ -85,7 +85,7 @@ router.get('/', optionalAuth, async (req, res) => {
     let sql = `SELECT ${columns} FROM clubs`;
     if (search) {
       params.push(`%${search}%`);
-      sql += ` WHERE concat_ws(' ', short_name, name, description) ILIKE $1
+      sql += ` WHERE concat_ws(' ', name, description) ILIKE $1
         OR concat_ws(', ', city, state, country) ILIKE $1`;
     }
     sql += ' ORDER BY name ASC';

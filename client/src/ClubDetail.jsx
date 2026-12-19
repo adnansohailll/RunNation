@@ -116,7 +116,6 @@ function ClubHero({ club, token, joining, onJoin, onCancel }) {
   const next = useMemo(() => nextRun(club.runs), [club.runs]);
   const website = websiteUrl(club.website);
   const spots = new Set(club.runs.map((r) => runWhere(r).toLowerCase()).filter(Boolean)).size;
-  const showShort = club.short_name && club.short_name.toLowerCase() !== club.name.toLowerCase();
 
   return (
     <div className={`d-hero-grid${next ? "" : " is-solo"}`}>
@@ -124,7 +123,7 @@ function ClubHero({ club, token, joining, onJoin, onCancel }) {
         <div className="d-id">
           <ClubAvatar id={club.id} name={club.name} logo={club.logo_url} size="xl" />
           <div>
-            <p className="h-eyebrow">Run club{showShort && ` · ${club.short_name}`}</p>
+            <p className="h-eyebrow">Run club</p>
             <h1 className="h-h1">{club.name}</h1>
             {clubAddress(club) && <p className="d-place"><IconMapPin /> {clubAddress(club)}</p>}
           </div>

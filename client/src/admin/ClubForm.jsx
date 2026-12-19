@@ -4,10 +4,7 @@ import Modal from "./Modal.jsx";
 
 /* Each inner array is one row of the form. */
 const ROWS = [
-  [
-    { key: "name", label: "Name", required: true },
-    { key: "short_name", label: "Short name" },
-  ],
+  [{ key: "name", label: "Name", required: true }],
   [{ key: "description", label: "Description", required: true, textarea: true }],
   [
     { key: "city", label: "City", required: true },
