@@ -9,7 +9,7 @@ import { geocodeAddress } from '../geocode.js';
 const router = Router();
 
 const REQUIRED_FIELDS = ['name', 'description', 'country', 'state', 'city'];
-const OPTIONAL_FIELDS = ['contact_email', 'contact_phone', 'website', 'meetup_day', 'meetup_time', 'logo_url'];
+const OPTIONAL_FIELDS = ['contact_email', 'contact_phone', 'website', 'logo_url'];
 const ALL_FIELDS = [...REQUIRED_FIELDS, ...OPTIONAL_FIELDS];
 
 function validateClubFields(body) {

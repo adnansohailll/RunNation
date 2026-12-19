@@ -1,56 +1,38 @@
-# Hello World — React + Tailwind CSS + Node.js + PostgreSQL
+# RunNation
 
-A full-stack Hello World app.
+Find run clubs and their weekly group runs, RSVP, and chat about each run.
 
 ## Structure
 
 ```
-runs/
-├── client/   # React + Tailwind CSS (Vite)
-└── server/   # Node.js + Express + PostgreSQL
+client/   # React + Tailwind CSS (Vite)
+server/   # Node.js + Express + PostgreSQL
+  migrations/  # numbered .sql files: the database schema
+api/      # Vercel serverless entry point for the Express app
 ```
 
-## Prerequisites
+## Local setup
 
-- Node.js 18+
-- PostgreSQL running locally
+Needs Node.js 20+ and PostgreSQL running locally.
 
-## Setup
+1. Create the database: `createdb run_nation`
+2. Configure and migrate the server:
 
-### 1. Database
+   ```bash
+   cd server
+   npm install
+   cp .env.example .env   # then fill in your values
+   npm run migrate        # creates the tables and the super admin
+   npm run dev            # http://localhost:3001
+   ```
 
-Create a PostgreSQL database:
+3. Start the client:
 
-```sql
-CREATE DATABASE hello_world;
-```
-
-### 2. Backend
-
-```bash
-cd server
-cp .env.example .env
-# Edit .env with your PostgreSQL credentials
-npm start
-```
-
-The server runs on **http://localhost:3001**.
-
-### 3. Frontend
-
-```bash
-cd client
-npm run dev
-```
-
-The app runs on **http://localhost:5173**.
-
-## API Endpoints
-
-| Method | Path          | Description                     |
-|--------|---------------|---------------------------------|
-| GET    | /api/hello    | Returns a message from PostgreSQL |
-| GET    | /api/health   | Health check                    |
+   ```bash
+   cd client
+   npm install
+   npm run dev            # http://localhost:5173
+   ```
 
 ## Deploying to Vercel
 
