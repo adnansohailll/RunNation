@@ -216,3 +216,70 @@ export async function sendContactEmail({ name, email, topic, message }) {
     return { sent: false };
   }
 }
+
+// Tells a listing's owner that someone made an offer on it. Same never-throws
+// contract as the others.
+export async function sendExchangeOfferEmail({ to, ownerName, offererName, listingTitle, listingId, offer, message }) {
+  const t = getTransporter();
+  const listingUrl = `${process.env.APP_URL || 'http://localhost:5173'}/exchange/${listingId}`;
+  if (!t) {
+    console.warn(`SMTP not configured — would have told ${to} about ${offererName}'s offer on "${listingTitle}"`);
+    return { sent: false };
+  }
+
+  try {
+    await t.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject: `New offer on ${listingTitle}`,
+      ...renderEmail({
+        heading: 'You have a new offer',
+        name: ownerName,
+        paragraphs: [
+          p`${offererName} made an offer on your ${listingTitle}: ${offer}.`,
+          ...(message ? [plain(message)] : []),
+        ],
+        button: { label: 'See the offer', url: listingUrl },
+      }),
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send exchange offer email:', err.message);
+    return { sent: false };
+  }
+}
+
+// Tells the person who made an offer that it was accepted, with the owner's
+// contact details so the two of them can arrange the swap.
+export async function sendExchangeOfferAcceptedEmail({ to, name, owner, listingTitle, listingId }) {
+  const t = getTransporter();
+  const listingUrl = `${process.env.APP_URL || 'http://localhost:5173'}/exchange/${listingId}`;
+  if (!t) {
+    console.warn(`SMTP not configured — would have told ${to} their offer on "${listingTitle}" was accepted`);
+    return { sent: false };
+  }
+
+  const ownerName = owner.name || 'The owner';
+  try {
+    await t.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject: `Your offer on ${listingTitle} was accepted`,
+      ...renderEmail({
+        heading: 'It’s a swap!',
+        name,
+        paragraphs: [
+          p`${ownerName} accepted your offer on ${listingTitle}.`,
+          owner.phone
+            ? p`Get in touch to arrange the swap: ${owner.email} or ${owner.phone}.`
+            : p`Get in touch to arrange the swap: ${owner.email}.`,
+        ],
+        button: { label: 'See the trade', url: listingUrl },
+      }),
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send exchange accepted email:', err.message);
+    return { sent: false };
+  }
+}

@@ -13,6 +13,7 @@ import Events from './Events.jsx'
 import Instructors from './Instructors.jsx'
 import Shop from './Shop.jsx'
 import Exchange from './Exchange.jsx'
+import ExchangeListing from './ExchangeListing.jsx'
 import NotFound from './NotFound.jsx'
 import Privacy from './Privacy.jsx'
 import Terms from './Terms.jsx'
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="instructors" element={<Instructors />} />
               <Route path="shop" element={<Shop />} />
               <Route path="exchange" element={<Exchange />} />
+              <Route path="exchange/:id" element={<ExchangeListing />} />
               <Route path="privacy" element={<Privacy />} />
               <Route path="terms" element={<Terms />} />
               <Route path="contact" element={<Contact />} />

@@ -135,3 +135,46 @@ CREATE TABLE run_weather_snapshots (
   captured_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (run_id, occurrence_date)
 );
+
+-- Exchange: running gear (shoes, race bibs, apparel, ...) a user puts up to
+-- swap. `wants` is what the owner would like in return; NULL means open to
+-- any offer. A listing becomes 'traded' when the owner accepts an offer.
+CREATE TABLE exchange_listings (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category    TEXT NOT NULL CHECK (category IN ('shoes', 'bib', 'apparel', 'tech', 'gear', 'other')),
+  condition   TEXT NOT NULL CHECK (condition IN ('new', 'like_new', 'good', 'fair')),
+  size        TEXT,
+  -- Cloudinary URLs, uploaded from the browser. At least one.
+  photo_urls  TEXT[] NOT NULL DEFAULT '{}',
+  wants       TEXT,
+  city        TEXT NOT NULL,
+  state       TEXT,
+  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'traded')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_exchange_listings_status_created ON exchange_listings (status, created_at DESC);
+CREATE INDEX idx_exchange_listings_user ON exchange_listings (user_id);
+
+-- An offer on someone else's listing: one of the offerer's own listings
+-- (offered_listing_id), a description of what they'll give (offer_text), or
+-- both. Accepting one marks both listings traded and declines the other
+-- pending offers on them. A withdrawn offer is deleted.
+CREATE TABLE exchange_offers (
+  id                 SERIAL PRIMARY KEY,
+  listing_id         INTEGER NOT NULL REFERENCES exchange_listings(id) ON DELETE CASCADE,
+  user_id            INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  offered_listing_id INTEGER REFERENCES exchange_listings(id) ON DELETE SET NULL,
+  offer_text         TEXT NOT NULL DEFAULT '',
+  message            TEXT NOT NULL DEFAULT '',
+  status             TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  responded_at       TIMESTAMPTZ
+);
+CREATE INDEX idx_exchange_offers_listing ON exchange_offers (listing_id, status);
+CREATE INDEX idx_exchange_offers_user ON exchange_offers (user_id);
+-- One open offer per person per listing.
+CREATE UNIQUE INDEX uq_exchange_offers_pending ON exchange_offers (listing_id, user_id) WHERE status = 'pending';

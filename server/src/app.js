@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
 import clubsRoutes from './routes/clubs.js';
 import contactRoutes from './routes/contact.js';
+import exchangeRoutes from './routes/exchange.js';
 import { requireAuth, optionalAuth } from './middleware/auth.js';
 
 const app = express();
@@ -16,6 +17,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/clubs', clubsRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/exchange', exchangeRoutes);
 
 // GET /api/runs — return all rows from run_metadata
 app.get('/api/runs', async (req, res) => {
