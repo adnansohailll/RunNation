@@ -69,11 +69,11 @@ export function AuthProvider({ children }) {
     return data.user;
   }, [applySession]);
 
-  const resendActivation = useCallback(async (email) => {
+  const resendActivation = useCallback(async (email, captchaToken) => {
     const res = await fetch("/api/auth/resend-activation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, captchaToken }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to resend activation email");

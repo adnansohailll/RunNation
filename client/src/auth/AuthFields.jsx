@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useAuth } from "./useAuth.js";
 import { IconAlertCircle, IconEye, IconEyeOff, IconLock } from "../icons.jsx";
+import Captcha from "./Captcha.jsx";
+import { CAPTCHA_SITE_KEY } from "./turnstile.js";
 
 /* Styled by auth-pages.css, so these must render inside <AuthLayout>. */
 
@@ -52,28 +54,41 @@ export function AuthError({ children }) {
 }
 
 /* Re-sends the activation email. Give it key={email} so that a different
-   address starts over. */
+   address starts over. The captcha only appears once the button is clicked,
+   and the email goes out as soon as it passes. Don't put this inside a <p>:
+   the captcha is a block element. */
 export function ResendActivation({ email, label }) {
   const { resendActivation } = useAuth();
-  const [status, setStatus] = useState("idle"); // idle | sending | sent | failed
+  const [status, setStatus] = useState("idle"); // idle | checking | sending | sent | failed
 
-  const handleResend = async () => {
+  const send = useCallback(async (captchaToken) => {
     setStatus("sending");
     try {
-      await resendActivation(email);
+      await resendActivation(email, captchaToken);
       setStatus("sent");
     } catch {
       setStatus("failed");
     }
-  };
+  }, [email, resendActivation]);
+
+  const handleToken = useCallback((token) => {
+    if (token) send(token);
+  }, [send]);
 
   if (status === "sent") return <span role="status">Sent again — check your inbox.</span>;
+  const busy = status === "checking" || status === "sending";
   return (
     <>
       {status === "failed" && <span role="alert">That didn’t send. </span>}
-      <button type="button" className="a-link" onClick={handleResend} disabled={status === "sending"}>
-        {status === "sending" ? "Sending…" : status === "failed" ? "Try again" : label}
+      <button
+        type="button"
+        className="a-link"
+        onClick={() => (CAPTCHA_SITE_KEY ? setStatus("checking") : send())}
+        disabled={busy}
+      >
+        {status === "checking" ? "Checking…" : status === "sending" ? "Sending…" : status === "failed" ? "Try again" : label}
       </button>
+      {status === "checking" && <Captcha onToken={handleToken} />}
     </>
   );
 }

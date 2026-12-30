@@ -5,6 +5,8 @@ import { IconCheckCircle, IconMail, IconUser } from "./icons.jsx";
 import { useAuth } from "./auth/useAuth.js";
 import AuthLayout from "./auth/AuthLayout.jsx";
 import { AuthError, AuthField } from "./auth/AuthFields.jsx";
+import Captcha from "./auth/Captcha.jsx";
+import { CAPTCHA_SITE_KEY } from "./auth/turnstile.js";
 import RaceBib from "./RaceBib.jsx";
 
 // Must match TOPICS in server/src/routes/contact.js
@@ -28,22 +30,30 @@ export default function Contact() {
   const [website, setWebsite] = useState(""); // hidden spam trap
   const [status, setStatus] = useState("idle"); // idle | sending | sent
   const [error, setError] = useState(null);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  // Bumped after a failed submit: the token is spent, so remount for a new one
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    if (CAPTCHA_SITE_KEY && !captchaToken) {
+      setError("Please complete the security check, then try again.");
+      return;
+    }
     setStatus("sending");
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, topic, message, website }),
+        body: JSON.stringify({ name, email, topic, message, website, captchaToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Your message couldn’t be sent. Please try again.");
       setStatus("sent");
     } catch (err) {
       setError(err.message === "Failed to fetch" ? "Couldn’t reach the server. Check your connection and try again." : err.message);
+      setCaptchaKey((k) => k + 1);
       setStatus("idle");
     }
   };
@@ -147,6 +157,8 @@ export default function Contact() {
                 onChange={(e) => setWebsite(e.target.value)}
               />
             </div>
+
+            <Captcha key={captchaKey} onToken={setCaptchaToken} />
 
             <button type="submit" className="h-btn h-btn-primary a-submit" disabled={status === "sending"}>
               {status === "sending" ? "Sending…" : "Send message"}

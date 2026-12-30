@@ -109,7 +109,7 @@ router.post('/activate', async (req, res) => {
 // Always responds with the same generic message regardless of whether the
 // address exists or is already verified, so this can't be used to probe
 // which emails have accounts.
-router.post('/resend-activation', async (req, res) => {
+router.post('/resend-activation', requireCaptcha, async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase();
   const genericMessage = "If that account exists and needs activation, we've sent a new link.";
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required' });

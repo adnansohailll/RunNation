@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { sendContactEmail } from '../email.js';
+import { requireCaptcha } from '../captcha.js';
 
 const router = Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,7 +45,7 @@ function tooMany(ip) {
 // POST /api/contact — { name, email, topic, message, website }
 // `website` is a hidden field people never see; bots that fill every
 // field fill it too, and get a quiet "sent" without anything being sent.
-router.post('/', async (req, res) => {
+router.post('/', requireCaptcha, async (req, res) => {
   const name = String(req.body?.name ?? '').trim().replace(/\s+/g, ' ');
   const email = String(req.body?.email ?? '').trim();
   const topicIn = String(req.body?.topic ?? '').trim();

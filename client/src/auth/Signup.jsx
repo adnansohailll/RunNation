@@ -72,9 +72,9 @@ export default function Signup() {
           account and you’re in. The link works for 24 hours.
         </p>
         <Link to="/login" state={location.state} className="h-btn h-btn-primary a-submit">Back to log in</Link>
-        <p className="a-switch">
+        <div className="a-switch">
           Didn’t get it? <ResendActivation email={confirmedEmail} label="Resend the email" />
-        </p>
+        </div>
       </AuthLayout>
     );
   }

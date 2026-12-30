@@ -223,6 +223,12 @@
   margin-bottom: 18px;
 }
 
+/* Beside the resend link, where it appears on click */
+.home .a-switch .a-captcha,
+.home .a-error .a-captcha {
+  margin: 12px 0 0;
+}
+
 /* ---- Actions and messages ---- */
 .home .a-submit {
   width: 100%;
