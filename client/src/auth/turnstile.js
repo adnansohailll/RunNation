@@ -1,5 +1,11 @@
-// Public by design; the matching secret key lives only on the server.
-export const CAPTCHA_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+// Public by design, so it's safe in the code. Never put the matching secret key
+// here or anywhere in the repo: it's TURNSTILE_SECRET_KEY on the server.
+const LIVE_SITE_KEY = "0x4AAAAAAHKLWFm86q8CCuGD";
+
+// Builds use the live key, which only works on the domains listed in Cloudflare.
+// Local dev uses the test key from .env.local, or no captcha if there isn't one.
+export const CAPTCHA_SITE_KEY =
+  import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? LIVE_SITE_KEY : undefined);
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 

@@ -45,8 +45,8 @@ app (`server/src/app.js`) as a Vercel serverless function, alongside the
 2. If not using the integration, add `DATABASE_URL` in the Vercel project's
    **Settings → Environment Variables**.
 3. For the login/signup captcha, create a Cloudflare Turnstile widget for your
-   domain and add both `VITE_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-   The site key is baked in at build time, so redeploy after changing it.
+   domain and add its secret key as `TURNSTILE_SECRET_KEY`. The public site key
+   is in `client/src/auth/turnstile.js` (`VITE_TURNSTILE_SITE_KEY` overrides it).
 4. Deploy. Vercel runs `npm run build`, which builds `client/`.
    `api/index.js` is bundled as a serverless function; `/api/*` requests are
    rewritten to it.
