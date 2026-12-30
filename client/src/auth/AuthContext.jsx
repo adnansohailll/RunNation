@@ -27,11 +27,11 @@ export function AuthProvider({ children }) {
     setUser(newUser);
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, captchaToken) => {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, captchaToken }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -46,11 +46,11 @@ export function AuthProvider({ children }) {
   // Doesn't log the user in — the account can't be used until the
   // activation email is clicked, so there's no session to start yet.
   // Resolves with the server's { message, email } confirmation payload.
-  const signup = useCallback(async ({ name, email, phone, password }) => {
+  const signup = useCallback(async ({ name, email, phone, password }, captchaToken) => {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, password }),
+      body: JSON.stringify({ name, email, phone, password, captchaToken }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Signup failed");

@@ -5,6 +5,8 @@ import { IconCheckCircle, IconMail, IconPhone, IconUser } from "../icons.jsx";
 import AuthLayout from "./AuthLayout.jsx";
 import RaceBib from "../RaceBib.jsx";
 import { AuthError, AuthField, PasswordField, ResendActivation } from "./AuthFields.jsx";
+import Captcha from "./Captcha.jsx";
+import { CAPTCHA_SITE_KEY } from "./turnstile.js";
 
 /* Shown as a live checklist. Together these match the field's `pattern`
    below and the server's check in routes/auth.js. */
@@ -21,6 +23,9 @@ export default function Signup() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  // Bumped after a failed submit: the token is spent, so remount for a new one
+  const [captchaKey, setCaptchaKey] = useState(0);
   // Set to the signed-up email once signup succeeds — swaps the form out
   // for a "check your email" confirmation instead of navigating away,
   // since the account isn't usable until the activation link is clicked.
@@ -35,13 +40,18 @@ export default function Signup() {
       setError("Passwords do not match");
       return;
     }
+    if (CAPTCHA_SITE_KEY && !captchaToken) {
+      setError("Please complete the security check, then try again.");
+      return;
+    }
     setSubmitting(true);
     try {
-      const data = await signup(form);
+      const data = await signup(form, captchaToken);
       setConfirmedEmail(data.email);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (err) {
       setError(err.message);
+      setCaptchaKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -158,6 +168,8 @@ export default function Signup() {
         </PasswordField>
 
         {error && <AuthError>{error}</AuthError>}
+
+        <Captcha key={captchaKey} onToken={setCaptchaToken} />
 
         <button type="submit" className="h-btn h-btn-primary a-submit" disabled={submitting}>
           {submitting ? "Signing up…" : "Sign up"}

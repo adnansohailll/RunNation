@@ -218,6 +218,11 @@
   opacity: 1;
 }
 
+/* ---- Security check ---- */
+.home .a-captcha {
+  margin-bottom: 18px;
+}
+
 /* ---- Actions and messages ---- */
 .home .a-submit {
   width: 100%;

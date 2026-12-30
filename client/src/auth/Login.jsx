@@ -5,6 +5,8 @@ import { IconMail } from "../icons.jsx";
 import AuthLayout from "./AuthLayout.jsx";
 import RaceBib from "../RaceBib.jsx";
 import { AuthError, AuthField, PasswordField, ResendActivation } from "./AuthFields.jsx";
+import Captcha from "./Captcha.jsx";
+import { CAPTCHA_SITE_KEY } from "./turnstile.js";
 
 export default function Login() {
   const { login } = useAuth();
@@ -16,21 +18,29 @@ export default function Login() {
   // The address that was refused for not being activated yet, if any
   const [unverifiedEmail, setUnverifiedEmail] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  // Bumped after a failed submit: the token is spent, so remount for a new one
+  const [captchaKey, setCaptchaKey] = useState(0);
   const joiningClub = location.state?.from?.startsWith("/club/");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setUnverifiedEmail(null);
+    if (CAPTCHA_SITE_KEY && !captchaToken) {
+      setError("Please complete the security check, then try again.");
+      return;
+    }
     setSubmitting(true);
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, captchaToken);
       // Admins land on their dashboard, unless they came here to join a club
       const isAdmin = user.role === "super_admin" || user.role === "admin";
       const redirectTo = location.state?.from || (isAdmin ? "/admin" : "/");
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err.message);
+      setCaptchaKey((k) => k + 1);
       if (err.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(email);
     } finally {
       setSubmitting(false);
@@ -80,6 +90,8 @@ export default function Login() {
           required
           autoComplete="current-password"
         />
+        <Captcha key={captchaKey} onToken={setCaptchaToken} />
+
         <button type="submit" className="h-btn h-btn-primary a-submit" disabled={submitting}>
           {submitting ? "Logging in…" : "Log in"}
         </button>

@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import pool from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { sendActivationEmail } from '../email.js';
+import { requireCaptcha } from '../captcha.js';
 
 const router = Router();
 const MIN_PASSWORD_LENGTH = 8;
@@ -33,7 +34,7 @@ async function getUserClubs(userId) {
   return rows;
 }
 
-router.post('/signup', async (req, res) => {
+router.post('/signup', requireCaptcha, async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase();
   const password = String(req.body?.password ?? '');
   const name = String(req.body?.name ?? '').trim();
@@ -137,7 +138,7 @@ router.post('/resend-activation', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', requireCaptcha, async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
