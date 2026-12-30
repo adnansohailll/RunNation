@@ -5,6 +5,7 @@ import pool from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { sendActivationEmail } from '../email.js';
 import { requireCaptcha } from '../captcha.js';
+import { startLoginAttempt } from '../loginLimit.js';
 
 const router = Router();
 const MIN_PASSWORD_LENGTH = 8;
@@ -139,19 +140,33 @@ router.post('/resend-activation', requireCaptcha, async (req, res) => {
 });
 
 router.post('/login', requireCaptcha, async (req, res) => {
-  const { email, password } = req.body || {};
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  const password = String(req.body?.password ?? '');
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
+  // Longer than any real address, and it would be stored by the login limit
+  if (email.length > 254) return res.status(401).json({ error: 'Invalid email or password' });
+
   try {
+    const attempt = await startLoginAttempt(req, email);
+    if (attempt.blocked) {
+      const wait = attempt.minutes === 1 ? '1 minute' : `${attempt.minutes} minutes`;
+      return res.status(429).json({
+        error: `Too many failed logins. Please try again in ${wait}.`,
+        code: 'TOO_MANY_ATTEMPTS',
+      });
+    }
+
     const { rows } = await pool.query(
       'SELECT id, email, password_hash, name, phone, role, email_verified FROM users WHERE email = $1',
-      [String(email).trim().toLowerCase()]
+      [email]
     );
     const user = rows[0];
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+    await attempt.clear();
     if (!user.email_verified) {
       return res.status(403).json({
         error: 'Please activate your account before logging in — check your email for the link.',

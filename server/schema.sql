@@ -178,3 +178,16 @@ CREATE INDEX idx_exchange_offers_listing ON exchange_offers (listing_id, status)
 CREATE INDEX idx_exchange_offers_user ON exchange_offers (user_id);
 -- One open offer per person per listing.
 CREATE UNIQUE INDEX uq_exchange_offers_pending ON exchange_offers (listing_id, user_id) WHERE status = 'pending';
+
+-- Recent failed logins, used to pause guessing (server/src/loginLimit.js).
+-- Rows are deleted on a successful login and once they're too old to count.
+CREATE TABLE login_attempts (
+  id         BIGSERIAL PRIMARY KEY,
+  email      TEXT NOT NULL, -- as typed; may not belong to any account
+  ip         TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_login_attempts_email_created ON login_attempts (email, created_at);
+CREATE INDEX idx_login_attempts_created ON login_attempts (created_at);
+-- Keeps Supabase's public Data API out; the server connects as the owner.
+ALTER TABLE login_attempts ENABLE ROW LEVEL SECURITY;
