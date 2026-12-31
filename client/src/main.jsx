@@ -24,6 +24,8 @@ import RequireRole from './auth/RequireRole.jsx'
 import Login from './auth/Login.jsx'
 import Signup from './auth/Signup.jsx'
 import Activate from './auth/Activate.jsx'
+import ForgotPassword from './auth/ForgotPassword.jsx'
+import ResetPassword from './auth/ResetPassword.jsx'
 import AdminLayout, { AdminIndex } from './admin/AdminLayout.jsx'
 import AdminClubs from './admin/Clubs.jsx'
 import AdminClubRuns from './admin/ClubRuns.jsx'
@@ -53,6 +55,8 @@ createRoot(document.getElementById('root')).render(
               <Route path="login" element={<Login />} />
               <Route path="signup" element={<Signup />} />
               <Route path="activate" element={<Activate />} />
+              <Route path="forgot-password" element={<ForgotPassword />} />
+              <Route path="reset-password" element={<ResetPassword />} />
               <Route element={<RequireRole roles={['super_admin', 'admin']} />}>
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminIndex />} />

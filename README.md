@@ -44,7 +44,7 @@ app (`server/src/app.js`) as a Vercel serverless function, alongside the
    injects `POSTGRES_URL` for you).
 2. If not using the integration, add `DATABASE_URL` in the Vercel project's
    **Settings → Environment Variables**.
-3. For the captcha on login, signup and contact, create a Cloudflare Turnstile widget for your
+3. For the captcha on login, signup, forgot password and contact, create a Cloudflare Turnstile widget for your
    domain and add its secret key as `TURNSTILE_SECRET_KEY`. The public site key
    is in `client/src/auth/turnstile.js` (`VITE_TURNSTILE_SITE_KEY` overrides it).
 4. Deploy. Vercel runs `npm run build`, which builds `client/`.

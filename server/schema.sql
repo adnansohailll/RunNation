@@ -20,9 +20,15 @@ CREATE TABLE users (
   email_verified              BOOLEAN NOT NULL DEFAULT true,
   -- sha256 of the emailed token, never the raw value. Cleared once used.
   activation_token            TEXT,
-  activation_token_expires_at TIMESTAMPTZ
+  activation_token_expires_at TIMESTAMPTZ,
+  -- Same idea, for the "forgot password" link.
+  password_reset_token            TEXT,
+  password_reset_token_expires_at TIMESTAMPTZ,
+  -- Set by a password reset. Logins from before this moment stop working.
+  password_changed_at             TIMESTAMPTZ
 );
 CREATE INDEX idx_users_activation_token ON users (activation_token);
+CREATE INDEX idx_users_password_reset_token ON users (password_reset_token);
 
 CREATE TABLE clubs (
   id             SERIAL PRIMARY KEY,

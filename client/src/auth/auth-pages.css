@@ -1,5 +1,5 @@
 /* ============================================================
-   LOGIN / SIGNUP / ACTIVATION
+   LOGIN / SIGNUP / ACTIVATION / PASSWORD RESET
    Builds on the .home design system in home.css.
    ============================================================ */
 
@@ -62,13 +62,15 @@
 
 .home .a-subtitle a,
 .home .a-switch a,
+.home .a-forgot a,
 .home .a-link {
   font-weight: 700;
   color: var(--h-flame-ink);
 }
 
 .home .a-subtitle a:hover,
-.home .a-switch a:hover {
+.home .a-switch a:hover,
+.home .a-forgot a:hover {
   text-decoration: underline;
 }
 
@@ -183,6 +185,13 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--h-flame-ink);
+}
+
+/* "Forgot password?" under the login form's password */
+.home .a-forgot {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 0.84rem;
 }
 
 /* Password rules, ticked off as you type */

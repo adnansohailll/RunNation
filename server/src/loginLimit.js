@@ -59,3 +59,10 @@ export async function startLoginAttempt(req, email) {
         .catch((err) => console.error('Could not clear login attempts:', err.message)),
   };
 }
+
+// Forgets every failed login for an email, e.g. once its password is reset.
+export async function clearLoginAttempts(email) {
+  await pool
+    .query('DELETE FROM login_attempts WHERE email = $1', [email])
+    .catch((err) => console.error('Could not clear login attempts:', err.message));
+}

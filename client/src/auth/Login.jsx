@@ -89,7 +89,11 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)}
           required
           autoComplete="current-password"
-        />
+        >
+          <p className="a-forgot">
+            <Link to="/forgot-password" state={{ ...location.state, email }}>Forgot password?</Link>
+          </p>
+        </PasswordField>
         <Captcha key={captchaKey} onToken={setCaptchaToken} />
 
         <button type="submit" className="h-btn h-btn-primary a-submit" disabled={submitting}>

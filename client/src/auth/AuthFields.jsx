@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useAuth } from "./useAuth.js";
-import { IconAlertCircle, IconEye, IconEyeOff, IconLock } from "../icons.jsx";
+import { IconAlertCircle, IconCheckCircle, IconEye, IconEyeOff, IconLock } from "../icons.jsx";
 import Captcha from "./Captcha.jsx";
 import { CAPTCHA_SITE_KEY } from "./turnstile.js";
 
@@ -41,6 +41,66 @@ export function PasswordField(props) {
         </button>
       }
     />
+  );
+}
+
+/* Shown as a live checklist. Together these match the field's `pattern`
+   below and the server's check in routes/auth.js. */
+const PASSWORD_RULES = [
+  { label: "8+ characters",     test: (p) => p.length >= 8 },
+  { label: "Uppercase letter",  test: (p) => /[A-Z]/.test(p) },
+  { label: "Number",            test: (p) => /\d/.test(p) },
+  { label: "Special character", test: (p) => /[^A-Za-z0-9]/.test(p) },
+];
+
+/* Password and confirmation, for signup and password reset. The form still has
+   to check that the two match when it's submitted. */
+export function NewPasswordFields({
+  idPrefix, label, password, onPasswordChange, confirmPassword, onConfirmPasswordChange,
+}) {
+  const mismatch = confirmPassword !== "" && confirmPassword !== password;
+  const rulesId = `${idPrefix}-password-rules`;
+  const mismatchId = `${idPrefix}-mismatch`;
+  return (
+    <>
+      <PasswordField
+        id={`${idPrefix}-password`}
+        label={label}
+        value={password}
+        onChange={onPasswordChange}
+        required
+        minLength={8}
+        pattern="(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
+        title="At least 8 characters, including one uppercase letter, one number, and one special character"
+        autoComplete="new-password"
+        aria-describedby={rulesId}
+      >
+        <ul className="a-rules" id={rulesId}>
+          {PASSWORD_RULES.map((r) => {
+            const met = r.test(password);
+            return (
+              <li key={r.label} className={met ? "met" : ""}>
+                <IconCheckCircle /> {r.label}
+                {met && <span className="h-sr"> (done)</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </PasswordField>
+
+      <PasswordField
+        id={`${idPrefix}-confirm-password`}
+        label="Confirm password"
+        value={confirmPassword}
+        onChange={onConfirmPasswordChange}
+        required
+        autoComplete="new-password"
+        aria-invalid={mismatch}
+        aria-describedby={mismatch ? mismatchId : undefined}
+      >
+        {mismatch && <p className="a-hint" id={mismatchId}>Passwords don’t match yet.</p>}
+      </PasswordField>
+    </>
   );
 }
 

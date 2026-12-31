@@ -83,6 +83,36 @@ export async function sendActivationEmail({ to, name, token }) {
   }
 }
 
+// Sends the "forgot password" link. Same never-throws contract as the others,
+// and like the activation email, the link is logged when SMTP isn't configured.
+export async function sendPasswordResetEmail({ to, name, token }) {
+  const t = getTransporter();
+  const resetUrl = `${process.env.APP_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
+  if (!t) {
+    console.warn(`SMTP not configured — password reset link for ${to}: ${resetUrl}`);
+    return { sent: false };
+  }
+
+  try {
+    await t.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject: 'Reset your RunNation password',
+      ...renderEmail({
+        heading: 'Reset your password',
+        name,
+        paragraphs: [p`We got a request to reset your RunNation password. Use the button below to choose a new one.`],
+        button: { label: 'Choose a new password', url: resetUrl },
+        footnote: 'This link expires in 1 hour. If you didn’t ask for this, you can ignore this email and your password will stay the same.',
+      }),
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send password reset email:', err.message);
+    return { sent: false };
+  }
+}
+
 // Notifies one club admin that a user has requested to join their club.
 // Same never-throws contract as the others.
 export async function sendClubJoinRequestEmail({ to, adminName, userName, userEmail, clubName }) {

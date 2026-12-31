@@ -1,21 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth.js";
-import { IconCheckCircle, IconMail, IconPhone, IconUser } from "../icons.jsx";
+import { IconMail, IconPhone, IconUser } from "../icons.jsx";
 import AuthLayout from "./AuthLayout.jsx";
 import RaceBib from "../RaceBib.jsx";
-import { AuthError, AuthField, PasswordField, ResendActivation } from "./AuthFields.jsx";
+import { AuthError, AuthField, NewPasswordFields, ResendActivation } from "./AuthFields.jsx";
 import Captcha from "./Captcha.jsx";
 import { CAPTCHA_SITE_KEY } from "./turnstile.js";
-
-/* Shown as a live checklist. Together these match the field's `pattern`
-   below and the server's check in routes/auth.js. */
-const PASSWORD_RULES = [
-  { label: "8+ characters",     test: (p) => p.length >= 8 },
-  { label: "Uppercase letter",  test: (p) => /[A-Z]/.test(p) },
-  { label: "Number",            test: (p) => /\d/.test(p) },
-  { label: "Special character", test: (p) => /[^A-Za-z0-9]/.test(p) },
-];
 
 export default function Signup() {
   const { signup } = useAuth();
@@ -79,8 +70,6 @@ export default function Signup() {
     );
   }
 
-  const mismatch = form.confirmPassword !== "" && form.confirmPassword !== form.password;
-
   return (
     <AuthLayout
       eyebrow="Join RunNation"
@@ -129,43 +118,14 @@ export default function Signup() {
           autoComplete="email"
         />
 
-        <PasswordField
-          id="signup-password"
+        <NewPasswordFields
+          idPrefix="signup"
           label="Password"
-          value={form.password}
-          onChange={update("password")}
-          required
-          minLength={8}
-          pattern="(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
-          title="At least 8 characters, including one uppercase letter, one number, and one special character"
-          autoComplete="new-password"
-          aria-describedby="signup-password-rules"
-        >
-          <ul className="a-rules" id="signup-password-rules">
-            {PASSWORD_RULES.map((r) => {
-              const met = r.test(form.password);
-              return (
-                <li key={r.label} className={met ? "met" : ""}>
-                  <IconCheckCircle /> {r.label}
-                  {met && <span className="h-sr"> (done)</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </PasswordField>
-
-        <PasswordField
-          id="signup-confirm-password"
-          label="Confirm password"
-          value={form.confirmPassword}
-          onChange={update("confirmPassword")}
-          required
-          autoComplete="new-password"
-          aria-invalid={mismatch}
-          aria-describedby={mismatch ? "signup-mismatch" : undefined}
-        >
-          {mismatch && <p className="a-hint" id="signup-mismatch">Passwords don’t match yet.</p>}
-        </PasswordField>
+          password={form.password}
+          onPasswordChange={update("password")}
+          confirmPassword={form.confirmPassword}
+          onConfirmPasswordChange={update("confirmPassword")}
+        />
 
         {error && <AuthError>{error}</AuthError>}
 

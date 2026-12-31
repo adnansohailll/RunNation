@@ -1,5 +1,5 @@
 // Cloudflare Turnstile check for the public forms (login, signup, resend
-// activation, contact). The browser widget
+// activation, forgot password, contact). The browser widget
 // (client/src/auth/Captcha.jsx) produces a single-use token that is worthless
 // until it's verified here with the secret key.
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -15,7 +15,7 @@ export async function requireCaptcha(req, res, next) {
   if (!secret) {
     if (!warnedMissingSecret) {
       warnedMissingSecret = true;
-      console.warn('TURNSTILE_SECRET_KEY is not set — login, signup, resend-activation and contact are NOT protected by a captcha.');
+      console.warn('TURNSTILE_SECRET_KEY is not set — login, signup, resend-activation, forgot-password and contact are NOT protected by a captcha.');
     }
     return next();
   }

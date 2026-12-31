@@ -3,9 +3,9 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import pool from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
-import { sendActivationEmail } from '../email.js';
+import { sendActivationEmail, sendPasswordResetEmail } from '../email.js';
 import { requireCaptcha } from '../captcha.js';
-import { startLoginAttempt } from '../loginLimit.js';
+import { clearLoginAttempts, startLoginAttempt } from '../loginLimit.js';
 
 const router = Router();
 const MIN_PASSWORD_LENGTH = 8;
@@ -14,11 +14,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // uppercase letter, a digit, and a special (non-alphanumeric) character.
 const STRONG_PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])/;
 const ACTIVATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+// At most one reset email per account in this time, so the form can't be used
+// to flood someone's inbox.
+const RESET_EMAIL_COOLDOWN_MS = 60 * 1000;
 
 // The raw token goes in the email link; only its hash is ever stored, so a
-// database read alone can't be used to activate someone else's account.
-function hashActivationToken(token) {
+// database read alone can't be used to activate or take over an account.
+function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+// Returns what's wrong with a new password, or null if it's fine.
+function passwordProblem(password) {
+  if (password.length >= MIN_PASSWORD_LENGTH && STRONG_PASSWORD_RE.test(password)) return null;
+  return `Password must be at least ${MIN_PASSWORD_LENGTH} characters and include an uppercase letter, a number, and a special character`;
 }
 
 // Clubs a user administers — used so the client knows which club(s) to
@@ -43,11 +53,8 @@ router.post('/signup', requireCaptcha, async (req, res) => {
 
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required' });
   if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (password.length < MIN_PASSWORD_LENGTH || !STRONG_PASSWORD_RE.test(password)) {
-    return res.status(400).json({
-      error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters and include an uppercase letter, a number, and a special character`,
-    });
-  }
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: problem });
 
   try {
     const { rows: existing } = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
@@ -62,7 +69,7 @@ router.post('/signup', requireCaptcha, async (req, res) => {
       `INSERT INTO users (email, password_hash, name, phone, role, email_verified, activation_token, activation_token_expires_at)
        VALUES ($1, $2, $3, $4, 'user', false, $5, $6)
        RETURNING id, email, name`,
-      [email, passwordHash, name, phone || null, hashActivationToken(activationToken), expiresAt]
+      [email, passwordHash, name, phone || null, hashToken(activationToken), expiresAt]
     );
     const user = rows[0];
     await sendActivationEmail({ to: user.email, name: user.name, token: activationToken });
@@ -92,7 +99,7 @@ router.post('/activate', async (req, res) => {
        SET email_verified = true, activation_token = NULL, activation_token_expires_at = NULL
        WHERE activation_token = $1 AND activation_token_expires_at > now()
        RETURNING id, email, name, phone, role`,
-      [hashActivationToken(token)]
+      [hashToken(token)]
     );
     if (rows.length === 0) {
       return res.status(400).json({ error: 'This activation link is invalid or has expired' });
@@ -129,7 +136,7 @@ router.post('/resend-activation', requireCaptcha, async (req, res) => {
     const expiresAt = new Date(Date.now() + ACTIVATION_TOKEN_TTL_MS);
     await pool.query(
       'UPDATE users SET activation_token = $1, activation_token_expires_at = $2 WHERE id = $3',
-      [hashActivationToken(activationToken), expiresAt, user.id]
+      [hashToken(activationToken), expiresAt, user.id]
     );
     await sendActivationEmail({ to: user.email, name: user.name, token: activationToken });
     res.json({ message: genericMessage });
@@ -179,6 +186,82 @@ router.post('/login', requireCaptcha, async (req, res) => {
   } catch (err) {
     console.error('Login error:', err.message);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /forgot-password — emails a link for choosing a new password. Like
+// resend-activation, the answer is the same whether or not the account exists.
+router.post('/forgot-password', requireCaptcha, async (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required' });
+
+  try {
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const now = Date.now();
+    // Matches nothing if there's no such account, or if its last link was made
+    // within the cooldown (that link then stays valid).
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET password_reset_token = $1, password_reset_token_expires_at = $2
+       WHERE email = $3
+         AND (password_reset_token_expires_at IS NULL OR password_reset_token_expires_at < $4)
+       RETURNING email, name`,
+      [
+        hashToken(resetToken),
+        new Date(now + RESET_TOKEN_TTL_MS),
+        email,
+        new Date(now + RESET_TOKEN_TTL_MS - RESET_EMAIL_COOLDOWN_MS),
+      ]
+    );
+    if (rows.length > 0) {
+      await sendPasswordResetEmail({ to: rows[0].email, name: rows[0].name, token: resetToken });
+    }
+    res.json({ message: "If that account exists, we've sent a link to reset its password." });
+  } catch (err) {
+    console.error('Forgot password error:', err.message);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
+
+// POST /reset-password — sets a new password using the token from the email.
+// No captcha: the token can't be guessed, and it only works once.
+router.post('/reset-password', async (req, res) => {
+  const token = String(req.body?.token ?? '');
+  const password = String(req.body?.password ?? '');
+  const badLink = { error: 'This reset link is invalid or has expired', code: 'INVALID_RESET_LINK' };
+  if (!token) return res.status(400).json(badLink);
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: problem });
+
+  try {
+    const tokenHash = hashToken(token);
+    // Checked before hashing, which is slow, so junk tokens are cheap to refuse
+    const { rows: found } = await pool.query(
+      'SELECT 1 FROM users WHERE password_reset_token = $1 AND password_reset_token_expires_at > now()',
+      [tokenHash]
+    );
+    if (found.length === 0) return res.status(400).json(badLink);
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    // Opening the link proves they own the email, so this activates the
+    // account too. password_changed_at ends every existing login.
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET password_hash = $1, password_changed_at = $2,
+           password_reset_token = NULL, password_reset_token_expires_at = NULL,
+           email_verified = true, activation_token = NULL, activation_token_expires_at = NULL
+       WHERE password_reset_token = $3 AND password_reset_token_expires_at > now()
+       RETURNING email`,
+      [passwordHash, new Date(), tokenHash]
+    );
+    if (rows.length === 0) return res.status(400).json(badLink);
+
+    // Otherwise someone who forgot their password could still be locked out
+    await clearLoginAttempts(rows[0].email);
+    res.json({ message: 'Your password has been changed.' });
+  } catch (err) {
+    console.error('Reset password error:', err.message);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 });
 

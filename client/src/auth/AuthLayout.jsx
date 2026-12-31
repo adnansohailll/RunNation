@@ -1,7 +1,7 @@
 import "../home.css";
 import "./auth-pages.css";
 
-/* Shared frame for the login, signup, and activation pages: a headline (and
+/* Shared frame for the login, signup, activation, and password reset pages: a headline (and
    on wide screens a bib) beside the card holding the form. */
 export default function AuthLayout({ eyebrow, title, highlight, lede, bib, children }) {
   return (
