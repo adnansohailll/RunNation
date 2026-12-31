@@ -16,6 +16,14 @@ export const DAYS = [
 export const ACCENTS = ["flame", "blue", "pink", "mint", "violet"];
 export const DAY_ACCENTS = ["flame", "blue", "pink", "mint", "violet", "flame", "blue"];
 
+/* The 7 days from `todayFull` on, for day pickers. Each day carries its usual
+   accent, so its color doesn't depend on where it lands. */
+export const weekFrom = (todayFull) => {
+  const days = DAYS.map((d, i) => ({ ...d, accent: DAY_ACCENTS[i] }));
+  const start = days.findIndex((d) => d.full === todayFull);
+  return [...days.slice(start), ...days.slice(0, start)];
+};
+
 export const accentFor = (id) => ACCENTS[Math.abs(Number(id) || 0) % ACCENTS.length];
 
 export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;

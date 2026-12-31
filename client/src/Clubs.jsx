@@ -4,7 +4,7 @@ import "./home.css";
 import "./clubs.css";
 import { IconArrowLeft, IconArrowRight, IconSearch, IconUsers, IconX } from "./icons.jsx";
 import { errorMessage, timePeriod, WEEKDAYS } from "./utils.jsx";
-import { DAYS, DAY_ACCENTS, enrichClubs, plural, rankCities } from "./clubUtils.js";
+import { DAYS, enrichClubs, plural, rankCities, weekFrom } from "./clubUtils.js";
 import { listOr, PERIODS } from "./runUtils.js";
 import ClubCard from "./ClubCard.jsx";
 
@@ -239,14 +239,14 @@ export default function Clubs() {
               </div>
 
               <div className="h-days" role="group" aria-label="Days of the week (pick any)">
-                {DAYS.map((d, i) => {
+                {weekFrom(todayFull).map((d) => {
                   const count = countWhen(new Set([d.full]), period);
                   const on = days.has(d.full);
                   return (
                     <button
                       key={d.full}
                       type="button"
-                      className={`h-day acc-${DAY_ACCENTS[i]}${on ? " active" : ""}${!loading && count === 0 ? " empty" : ""}`}
+                      className={`h-day acc-${d.accent}${on ? " active" : ""}${!loading && count === 0 ? " empty" : ""}`}
                       aria-pressed={on}
                       onClick={() => toggleDay(d.full)}
                     >

@@ -5,7 +5,7 @@ import {
   IconSearch, IconArrowRight, IconPlus, IconRoute, IconUsers, IconMap,
 } from "./icons.jsx";
 import { errorMessage, timePeriod, WEEKDAYS } from "./utils.jsx";
-import { ACCENTS, DAYS, DAY_ACCENTS, accentFor, enrichClubs, plural, rankCities } from "./clubUtils.js";
+import { ACCENTS, DAYS, accentFor, enrichClubs, plural, rankCities, weekFrom } from "./clubUtils.js";
 import { minutesOf, shortPace } from "./runUtils.js";
 import ClubCard, { ClubAvatar, WeekDots } from "./ClubCard.jsx";
 import RunMap from "./RunMap.jsx";
@@ -177,12 +177,6 @@ const PERIODS = [
 
 function WeekSection({ loading, error, runs }) {
   const todayFull = WEEKDAYS[new Date().getDay()].full;
-  /* The next 7 days, starting with today. Each day keeps its usual color. */
-  const week = useMemo(() => {
-    const days = DAYS.map((d, i) => ({ ...d, accent: DAY_ACCENTS[i] }));
-    const start = days.findIndex((d) => d.full === todayFull);
-    return [...days.slice(start), ...days.slice(0, start)];
-  }, [todayFull]);
   const [period, setPeriod] = useState("all");
   const [pickedDay, setPickedDay] = useState(null);
   const [activeId, setActiveId] = useState(null);
@@ -252,7 +246,7 @@ function WeekSection({ loading, error, runs }) {
         </div>
 
         <div className="h-days" role="group" aria-label="Day of week">
-          {week.map((d) => (
+          {weekFrom(todayFull).map((d) => (
             <button
               key={d.full}
               type="button"

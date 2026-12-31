@@ -5,7 +5,7 @@ import "./clubs.css";
 import "./runs.css";
 import { IconList, IconLocate, IconMap, IconMapPin, IconRoute, IconX } from "./icons.jsx";
 import { errorMessage, haversineMiles, loadGoogleMaps, timePeriod, WEEKDAYS } from "./utils.jsx";
-import { DAYS, DAY_ACCENTS, plural } from "./clubUtils.js";
+import { DAYS, plural, weekFrom } from "./clubUtils.js";
 import { formatMiles, listOr, minutesOf, PERIODS } from "./runUtils.js";
 import { WEEKDAY_INDEX } from "./runOccurrences.js";
 import RunMap from "./RunMap.jsx";
@@ -364,14 +364,14 @@ export default function Dashboard() {
               </div>
 
               <div className="h-days" role="group" aria-label="Days of the week (pick any)">
-                {DAYS.map((d, i) => {
+                {weekFrom(todayFull).map((d) => {
                   const count = countWhen(new Set([d.full]), period);
                   const on = days.has(d.full);
                   return (
                     <button
                       key={d.full}
                       type="button"
-                      className={`h-day acc-${DAY_ACCENTS[i]}${on ? " active" : ""}${!loading && count === 0 ? " empty" : ""}`}
+                      className={`h-day acc-${d.accent}${on ? " active" : ""}${!loading && count === 0 ? " empty" : ""}`}
                       aria-pressed={on}
                       onClick={() => toggleDay(d.full)}
                     >
