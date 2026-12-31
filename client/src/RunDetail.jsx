@@ -37,9 +37,7 @@ const runDays = (run, now) => {
   const next = nextRun([run], now);
   if (!next) return { next: null, dates: [], bucketISO: null };
   const today = dateOnly(now);
-  // Once today's run has started, "next" means next week, but today still counts
-  const startedToday = next.daysAway === 7;
-  const upcoming = nextOccurrences(run.weekday, today, addDays(today, 31), UPCOMING_DATES + (startedToday ? 1 : 0));
+  const upcoming = nextOccurrences(run.weekday, today, addDays(today, 31), UPCOMING_DATES);
   const listed = dateOnly(new Date(run.created_at));
   const past = [];
   for (let d = addDays(upcoming[0], -7); d >= listed; d = addDays(d, -7)) past.unshift(d);

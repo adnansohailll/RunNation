@@ -177,6 +177,12 @@ const PERIODS = [
 
 function WeekSection({ loading, error, runs }) {
   const todayFull = WEEKDAYS[new Date().getDay()].full;
+  /* The next 7 days, starting with today. Each day keeps its usual color. */
+  const week = useMemo(() => {
+    const days = DAYS.map((d, i) => ({ ...d, accent: DAY_ACCENTS[i] }));
+    const start = days.findIndex((d) => d.full === todayFull);
+    return [...days.slice(start), ...days.slice(0, start)];
+  }, [todayFull]);
   const [period, setPeriod] = useState("all");
   const [pickedDay, setPickedDay] = useState(null);
   const [activeId, setActiveId] = useState(null);
@@ -246,11 +252,11 @@ function WeekSection({ loading, error, runs }) {
         </div>
 
         <div className="h-days" role="group" aria-label="Day of week">
-          {DAYS.map((d, i) => (
+          {week.map((d) => (
             <button
               key={d.full}
               type="button"
-              className={`h-day acc-${DAY_ACCENTS[i]}${d.full === day ? " active" : ""}${
+              className={`h-day acc-${d.accent}${d.full === day ? " active" : ""}${
                 !loading && dayCounts[d.full] === 0 ? " empty" : ""
               }`}
               aria-pressed={d.full === day}

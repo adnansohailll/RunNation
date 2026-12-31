@@ -31,8 +31,10 @@ export const runWhere = (run) => {
   return `${spot} · ${addr}`;
 };
 
-/* The soonest upcoming weekly run as { run, date, daysAway }, or null. A run
-   whose start time has already passed today counts as next week's. */
+/* The soonest weekly run as { run, date, daysAway }, or null. Today's runs count
+   as today's all day: start times are local to the run, so the visitor's clock
+   can't tell whether one has started. It's only used to pick between several
+   runs today, preferring those still to come. */
 export const nextRun = (runs, now = new Date()) => {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   let best = null;
@@ -40,10 +42,11 @@ export const nextRun = (runs, now = new Date()) => {
     const dow = WEEKDAY_INDEX[run.weekday];
     if (dow === undefined) return;
     const minutes = minutesOf(run.start_times);
-    let daysAway = (dow - now.getDay() + 7) % 7;
-    if (daysAway === 0 && minutes < nowMinutes) daysAway = 7;
-    if (!best || daysAway < best.daysAway || (daysAway === best.daysAway && minutes < best.minutes)) {
-      best = { run, daysAway, minutes };
+    const daysAway = (dow - now.getDay() + 7) % 7;
+    const started = daysAway === 0 && minutes < nowMinutes ? 1 : 0;
+    const sooner = best && (daysAway - best.daysAway || started - best.started);
+    if (!best || sooner < 0 || (sooner === 0 && minutes < best.minutes)) {
+      best = { run, daysAway, started, minutes };
     }
   });
   if (!best) return null;
@@ -52,9 +55,9 @@ export const nextRun = (runs, now = new Date()) => {
   return { run: best.run, daysAway: best.daysAway, date };
 };
 
-/* A nextRun() result as "Today", "Tomorrow", "Thursday", or "Next Thursday". */
+/* A nextRun() result as "Today", "Tomorrow", or "Thursday". */
 export const whenLabel = ({ daysAway, run }) =>
-  daysAway === 0 ? "Today" : daysAway === 1 ? "Tomorrow" : daysAway === 7 ? `Next ${run.weekday}` : run.weekday;
+  daysAway === 0 ? "Today" : daysAway === 1 ? "Tomorrow" : run.weekday;
 
 /* Time-of-day filter, shared by the clubs and runs lists. */
 export const PERIODS = [
